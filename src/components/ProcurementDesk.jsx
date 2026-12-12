@@ -68,7 +68,17 @@ export default function ProcurementDesk({
     : [];
 
   const activeRfq = rfqs.find((r) => r.id === selectedRfqId) || rfqs[0];
-  const rfqOffers = activeRfq ? offers.filter((o) => o.rfqId === activeRfq.id) : [];
+  const rfqOffers = activeRfq
+    ? Array.from(
+        offers
+          .filter((o) => o.rfqId === activeRfq.id)
+          .reduce((map, o) => {
+            if (!map.has(o.sellerId)) map.set(o.sellerId, o);
+            return map;
+          }, new Map())
+          .values()
+      )
+    : [];
   const matchedSuppliers = activeRfq ? matchSuppliersForRfq(activeRfq, products, sellers) : [];
   const agg = activeRfq
     ? calculateOfferAggregation(rfqOffers, activeRfq.quantity)
