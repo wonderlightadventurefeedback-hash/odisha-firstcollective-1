@@ -898,6 +898,7 @@ export default function App() {
             currentProfile={currentProfile}
             products={products}
             orders={orders}
+            rfqs={rfqs}
             wishlist={wishlist}
             onSaveProfile={handleSaveCompletedProfile}
             onToggleWishlist={handleToggleWishlist}
@@ -907,7 +908,6 @@ export default function App() {
             }}
             onQuickAdd={handleAddToCart}
             onNavigateRoute={navigateRoute}
-            onNavigateView={setActiveView}
             onSignOut={handleSignOut}
           />
         )}

@@ -24,16 +24,16 @@ export default function ProfilePage({
   currentProfile,
   products = [],
   orders = [],
+  rfqs = [],
   wishlist = [],
   onSaveProfile,
   onToggleWishlist,
   onSelectProduct,
   onQuickAdd,
   onNavigateRoute,
-  onNavigateView,
   onSignOut,
 }) {
-  const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'wishlist' | 'addresses'
+  const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'wishlist' | 'orders' | 'rfqs' | 'addresses'
   const [editingInfo, setEditingInfo] = useState(false);
 
   const [fullName, setFullName] = useState(
@@ -219,16 +219,24 @@ export default function ProfilePage({
                   <Heart className="w-4 h-4" /> Loved Products ({lovedProducts.length})
                 </button>
                 <button
-                  onClick={() => onNavigateView && onNavigateView('orders')}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  onClick={() => setActiveTab('orders')}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold cursor-pointer ${
+                    activeTab === 'orders'
+                      ? 'bg-[#E8F3EC] text-[#1B4332] font-bold'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
                 >
                   <Package className="w-4 h-4" /> My Orders ({orders.length})
                 </button>
                 <button
-                  onClick={() => onNavigateView && onNavigateView('procurement')}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  onClick={() => setActiveTab('rfqs')}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold cursor-pointer ${
+                    activeTab === 'rfqs'
+                      ? 'bg-[#E8F3EC] text-[#1B4332] font-bold'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
                 >
-                  <Layers className="w-4 h-4" /> Bulk RFQs
+                  <Layers className="w-4 h-4" /> Bulk RFQs ({rfqs.length})
                 </button>
               </div>
             </div>
@@ -492,49 +500,62 @@ export default function ProfilePage({
               </div>
 
               {showAddrForm && (
-                <form onSubmit={handleAddAddress} className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-                  <input
-                    required
-                    value={addrLabel}
-                    onChange={(e) => setAddrLabel(e.target.value)}
-                    placeholder="Label (Home / Shop)"
-                    className="px-3 py-2 bg-white border border-slate-200 rounded-xl"
-                  />
-                  <input
-                    required
-                    value={addrStreet}
-                    onChange={(e) => setAddrStreet(e.target.value)}
-                    placeholder="House / Street / Landmark"
-                    className="sm:col-span-2 px-3 py-2 bg-white border border-slate-200 rounded-xl"
-                  />
-                  <input
-                    required
-                    value={addrDistrict}
-                    onChange={(e) => setAddrDistrict(e.target.value)}
-                    placeholder="City / District"
-                    className="px-3 py-2 bg-white border border-slate-200 rounded-xl"
-                  />
-                  <div className="flex gap-2">
+                <form onSubmit={handleAddAddress} className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">Address Label</label>
                     <input
                       required
-                      value={addrPin}
-                      onChange={(e) => setAddrPin(e.target.value)}
-                      placeholder="PIN"
-                      className="w-24 px-2.5 py-2 bg-white border border-slate-200 rounded-xl"
+                      value={addrLabel}
+                      onChange={(e) => setAddrLabel(e.target.value)}
+                      placeholder="Home / Shop / Warehouse"
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
                     />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">City / District</label>
+                    <input
+                      required
+                      value={addrDistrict}
+                      onChange={(e) => setAddrDistrict(e.target.value)}
+                      placeholder="City or District"
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="font-semibold text-slate-700 block mb-1">House / Street / Landmark</label>
+                    <input
+                      required
+                      value={addrStreet}
+                      onChange={(e) => setAddrStreet(e.target.value)}
+                      placeholder="House no., street, landmark..."
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">State</label>
                     <select
                       value={addrState}
                       onChange={(e) => setAddrState(e.target.value)}
-                      className="flex-1 px-2 py-2 bg-white border border-slate-200 rounded-xl"
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
                     >
                       {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
                         <option key={st}>{st}</option>
                       ))}
                     </select>
                   </div>
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">PIN Code</label>
+                    <input
+                      required
+                      value={addrPin}
+                      onChange={(e) => setAddrPin(e.target.value)}
+                      placeholder="753012"
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                    />
+                  </div>
                   <button
                     type="submit"
-                    className="sm:col-span-2 lg:col-span-5 bg-[#D97706] text-white font-bold py-2 rounded-xl cursor-pointer"
+                    className="sm:col-span-2 bg-[#D97706] hover:bg-[#B45309] text-white font-bold py-2.5 rounded-xl cursor-pointer"
                   >
                     Save Delivery Address
                   </button>
@@ -578,6 +599,61 @@ export default function ProfilePage({
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Orders Tab (stays inside Profile page) */}
+          {activeTab === 'orders' && (
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4 shadow-2xs">
+              <h3 className="text-base font-bold text-slate-900">My Orders ({orders.length})</h3>
+              {orders.length === 0 ? (
+                <p className="text-xs text-slate-500">No orders placed yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {orders.map((o) => (
+                    <div key={o.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-2 text-xs">
+                      <div>
+                        <div className="font-bold text-slate-900">{o.id} · {o.sellerName}</div>
+                        <div className="text-slate-500">
+                          {o.items?.map((i) => `${i.title} × ${i.qty}`).join(', ')} · {o.createdAt}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-extrabold text-[#1B4332]">{formatINR(o.total)}</div>
+                        <span className="text-[10px] font-bold bg-[#E8F3EC] text-[#1B4332] px-2 py-0.5 rounded-full">
+                          {o.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Bulk RFQs Tab (stays inside Profile page) */}
+          {activeTab === 'rfqs' && (
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4 shadow-2xs">
+              <h3 className="text-base font-bold text-slate-900">My Bulk RFQs ({rfqs.length})</h3>
+              {rfqs.length === 0 ? (
+                <p className="text-xs text-slate-500">No bulk RFQs created yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {rfqs.map((r) => (
+                    <div key={r.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-2 text-xs">
+                      <div>
+                        <div className="font-bold text-slate-900">{r.id} · {r.title}</div>
+                        <div className="text-slate-500">
+                          Qty: {r.quantity} {r.unit}s · Target: {formatINR(r.targetPrice)}/{r.unit} · {r.deliveryLocation}
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] px-2.5 py-1 rounded-full">
+                        {r.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

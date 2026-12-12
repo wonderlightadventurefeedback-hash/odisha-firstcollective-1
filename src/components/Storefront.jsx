@@ -79,10 +79,6 @@ export default function Storefront({
 
           <div className="relative max-w-6xl mx-auto px-4 grid md:grid-cols-12 gap-8 items-center z-10">
             <div className="md:col-span-7 space-y-5">
-              <span className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-xs border border-white/25 text-[#FDE68A] text-[11px] font-bold px-3.5 py-1 rounded-full">
-                <Sparkles className="w-3.5 h-3.5" />
-                {t.heroBadge}
-              </span>
               <h1 className="font-serif-display text-3xl sm:text-5xl font-bold leading-tight text-white drop-shadow-xs">
                 {t.heroTitle}
               </h1>

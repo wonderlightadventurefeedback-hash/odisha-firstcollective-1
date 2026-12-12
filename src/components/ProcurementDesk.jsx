@@ -13,7 +13,10 @@ import { formatINR } from '../utils/pricing';
 import {
   matchSuppliersForRfq,
   calculateOfferAggregation,
+  getAvailableStock,
+  getFutureCapacity,
 } from '../utils/collectiveEngine';
+import ProductVisual from './ProductVisual';
 
 export default function ProcurementDesk({
   rfqs,
@@ -32,15 +35,28 @@ export default function ProcurementDesk({
   const [selectedRfqId, setSelectedRfqId] = useState(rfqs[0]?.id || '');
   const [showCreateForm, setShowCreateForm] = useState(false);
 
-  // New RFQ Form
-  const [title, setTitle] = useState('');
-  const [categoryId, setCategoryId] = useState('handloom');
-  const [unit, setUnit] = useState('piece');
-  const [quantity, setQuantity] = useState(500);
-  const [targetPrice, setTargetPrice] = useState(3100);
+  // New RFQ Form — selects from existing marketplace products
+  const [selectedProdId, setSelectedProdId] = useState(products[0]?.id || '');
+  const chosenProduct = products.find((p) => p.id === selectedProdId) || products[0] || null;
+  const [quantity, setQuantity] = useState(50);
+  const [targetPrice, setTargetPrice] = useState(chosenProduct?.wholesalePrice || 300);
   const [deliveryLocation, setDeliveryLocation] = useState('Bhubaneswar, Odisha');
   const [deadline, setDeadline] = useState('2026-12-30');
   const [sampleRequired, setSampleRequired] = useState(true);
+
+  // Find all sellers carrying the same product (by parentProductId or matching title/category)
+  const matchingCatalogListings = chosenProduct
+    ? products.filter((p) => {
+        if (p.id === chosenProduct.id) return true;
+        if (chosenProduct.parentProductId && p.parentProductId === chosenProduct.parentProductId) {
+          return true;
+        }
+        return (
+          p.title.trim().toLowerCase() === chosenProduct.title.trim().toLowerCase() &&
+          p.categoryId === chosenProduct.categoryId
+        );
+      })
+    : [];
 
   const activeRfq = rfqs.find((r) => r.id === selectedRfqId) || rfqs[0];
   const rfqOffers = activeRfq ? offers.filter((o) => o.rfqId === activeRfq.id) : [];
@@ -51,13 +67,15 @@ export default function ProcurementDesk({
 
   const handleCreateRfq = (e) => {
     e.preventDefault();
+    if (!chosenProduct) return;
     const newRfq = {
       id: `RFQ-${Math.floor(1000 + Math.random() * 9000)}`,
-      title,
-      categoryId,
-      unit,
+      title: `${chosenProduct.title} (${quantity} ${chosenProduct.unit}s)`,
+      categoryId: chosenProduct.categoryId,
+      unit: chosenProduct.unit,
+      parentProductId: chosenProduct.parentProductId || chosenProduct.id,
       quantity: Number(quantity),
-      qualityGrade: 'Standard Collective Grade',
+      qualityGrade: chosenProduct.grade || 'Standard Collective Grade',
       allowPartial: true,
       targetPrice: Number(targetPrice),
       sampleRequired,
@@ -70,7 +88,6 @@ export default function ProcurementDesk({
     };
     onCreateRfq(newRfq);
     setSelectedRfqId(newRfq.id);
-    setTitle('');
     setShowCreateForm(false);
   };
 
@@ -106,111 +123,174 @@ export default function ProcurementDesk({
         </button>
       </div>
 
-      {/* Create RFQ Form */}
+      {/* Create RFQ Form (Left: Product Selector | Right: Selected Product & Multi-Seller Pool) */}
       {showCreateForm && (
-        <form
-          onSubmit={handleCreateRfq}
-          className="bg-white border-2 border-[#1B4332] rounded-2xl p-6 space-y-4 shadow-sm"
-        >
-          <h3 className="font-serif-display text-lg font-bold text-[#1B4332]">
-            Create New Buyer Requirement (RFQ)
-          </h3>
-          <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-            <div className="sm:col-span-2">
-              <label className="font-semibold text-[#43524B]">Requirement Title</label>
-              <input
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., 500 Sambalpuri Cotton Sarees for Puja"
-                className="w-full mt-1 px-3 py-2 border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
-              />
-            </div>
-            <div>
-              <label className="font-semibold text-[#43524B]">Category</label>
-              <select
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full mt-1 px-3 py-2 border border-[#D8D3C8] rounded-xl bg-white"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="font-semibold text-[#43524B]">Quantity</label>
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                  className="w-full mt-1 px-2.5 py-2 border border-[#D8D3C8] rounded-xl font-bold"
-                />
+        <div className="bg-white border-2 border-[#1B4332] rounded-2xl p-6 shadow-sm grid lg:grid-cols-12 gap-6 items-start">
+          <form onSubmit={handleCreateRfq} className="lg:col-span-7 space-y-4 min-w-0">
+            <h3 className="font-serif-display text-lg font-bold text-[#1B4332]">
+              Create Bulk RFQ from Present Marketplace Products
+            </h3>
+
+            {products.length === 0 ? (
+              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                No products in the marketplace yet. Add products in <code>/seller</code> or <code>/admin</code> first.
               </div>
-              <div>
-                <label className="font-semibold text-[#43524B]">Unit</label>
-                <select
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                  className="w-full mt-1 px-2 py-2 border border-[#D8D3C8] rounded-xl bg-white"
+            ) : (
+              <>
+                <div className="grid sm:grid-cols-2 gap-4 text-xs">
+                  <div className="sm:col-span-2">
+                    <label className="font-semibold text-[#43524B]">Select Existing Product</label>
+                    <select
+                      required
+                      value={chosenProduct?.id || ''}
+                      onChange={(e) => {
+                        const next = products.find((p) => p.id === e.target.value);
+                        setSelectedProdId(e.target.value);
+                        if (next) setTargetPrice(next.wholesalePrice);
+                      }}
+                      className="w-full mt-1 px-3 py-2.5 border border-[#D8D3C8] rounded-xl bg-white font-semibold outline-none focus:border-[#1B4332]"
+                    >
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title} ({p.unit} · {formatINR(p.wholesalePrice)} wholesale)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-[#43524B]">
+                      Bulk Quantity ({chosenProduct?.unit || 'unit'}s)
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      value={quantity}
+                      onChange={(e) => setQuantity(e.target.value)}
+                      className="w-full mt-1 px-3 py-2 border border-[#D8D3C8] rounded-xl font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-[#43524B]">
+                      Target Rate / {chosenProduct?.unit || 'unit'} (₹)
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      value={targetPrice}
+                      onChange={(e) => setTargetPrice(e.target.value)}
+                      className="w-full mt-1 px-3 py-2 border border-[#D8D3C8] rounded-xl"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-[#43524B]">Delivery Location</label>
+                    <input
+                      required
+                      value={deliveryLocation}
+                      onChange={(e) => setDeliveryLocation(e.target.value)}
+                      className="w-full mt-1 px-3 py-2 border border-[#D8D3C8] rounded-xl"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-[#43524B]">Required Deadline</label>
+                    <input
+                      type="date"
+                      required
+                      value={deadline}
+                      onChange={(e) => setDeadline(e.target.value)}
+                      className="w-full mt-1 px-3 py-2 border border-[#D8D3C8] rounded-xl"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="flex items-center gap-2 font-semibold text-[#43524B] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={sampleRequired}
+                        onChange={(e) => setSampleRequired(e.target.checked)}
+                        className="accent-[#1B4332]"
+                      />
+                      Sample Quality Check (QC) Required Before Bulk Dispatch
+                    </label>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer"
                 >
-                  <option value="piece">piece</option>
-                  <option value="kg">kg</option>
-                  <option value="bag">bag</option>
-                </select>
-              </div>
+                  Publish Bulk RFQ &amp; Match {matchingCatalogListings.length} Seller(s)
+                </button>
+              </>
+            )}
+          </form>
+
+          {/* Right Side: Selected Product & Multi-Seller Availability Preview */}
+          <div className="lg:col-span-5 bg-[#FAF9F5] border border-[#E5E0D5] rounded-2xl p-4 space-y-3 min-w-0">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+              Selected Product &amp; Multi-Seller Pool
             </div>
-            <div>
-              <label className="font-semibold text-[#43524B]">Target Rate / {unit} (₹)</label>
-              <input
-                type="number"
-                required
-                min={1}
-                value={targetPrice}
-                onChange={(e) => setTargetPrice(e.target.value)}
-                className="w-full mt-1 px-3 py-2 border border-[#D8D3C8] rounded-xl"
-              />
-            </div>
-            <div>
-              <label className="font-semibold text-[#43524B]">Delivery Location</label>
-              <input
-                required
-                value={deliveryLocation}
-                onChange={(e) => setDeliveryLocation(e.target.value)}
-                className="w-full mt-1 px-3 py-2 border border-[#D8D3C8] rounded-xl"
-              />
-            </div>
-            <div>
-              <label className="font-semibold text-[#43524B]">Deadline</label>
-              <input
-                type="date"
-                required
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className="w-full mt-1 px-3 py-2 border border-[#D8D3C8] rounded-xl"
-              />
-            </div>
-            <div className="flex items-end pb-2">
-              <label className="flex items-center gap-2 font-semibold text-[#43524B] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={sampleRequired}
-                  onChange={(e) => setSampleRequired(e.target.checked)}
-                />
-                Sample QC Required
-              </label>
-            </div>
+
+            {chosenProduct ? (
+              <>
+                <div className="flex gap-3 items-center bg-white border border-[#EAE5DA] rounded-xl p-3">
+                  <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0">
+                    <ProductVisual
+                      type={chosenProduct.visualType}
+                      imageUrl={chosenProduct.imageUrl}
+                      alt={chosenProduct.title}
+                    />
+                  </div>
+                  <div className="min-w-0 text-xs">
+                    <div className="font-bold text-[#1A2421] truncate">{chosenProduct.title}</div>
+                    <div className="text-[#5C6B63]">
+                      Unit: <strong>{chosenProduct.unit}</strong> · Retail {formatINR(chosenProduct.retailPrice)}
+                    </div>
+                    <div className="text-[#1B4332] font-bold">
+                      Wholesale: {formatINR(chosenProduct.wholesalePrice)} ({chosenProduct.minWholesaleQty}+)
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-bold text-[#1B4332]">
+                    Available Across {matchingCatalogListings.length} Seller(s)
+                  </div>
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                    {matchingCatalogListings.map((item) => {
+                      const s = sellers.find((sel) => sel.id === item.sellerId);
+                      return (
+                        <div
+                          key={item.id}
+                          className="bg-white border border-[#EAE5DA] rounded-xl p-2.5 text-xs flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-bold text-[#1A2421] truncate">
+                              {s?.shopName || 'Verified Producer'}
+                            </div>
+                            <div className="text-[11px] text-[#5C6B63] truncate">
+                              {s?.state || 'India'} · Ready: {getAvailableStock(item)} · Cap: {getFutureCapacity(item)}
+                            </div>
+                          </div>
+                          <span className="font-extrabold text-[#1B4332] shrink-0">
+                            {formatINR(item.wholesalePrice)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-[#5C6B63]">Select a product to preview matching sellers.</p>
+            )}
           </div>
-          <button
-            type="submit"
-            className="bg-[#1B4332] text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer"
-          >
-            Publish RFQ & Match Suppliers
-          </button>
-        </form>
+        </div>
       )}
 
       {/* RFQ Selector Pills */}
