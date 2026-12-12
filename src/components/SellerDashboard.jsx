@@ -54,8 +54,13 @@ export default function SellerDashboard({
 
   const sellerProducts = products.filter((p) => p.sellerId === currentSeller.id);
   const sellerOrders = orders.filter((o) => o.sellerId === currentSeller.id);
+  const sellerRetailOrders = sellerOrders.filter((o) => !o.buyerType?.includes('B2B'));
+  const sellerB2BOrders = sellerOrders.filter((o) => o.buyerType?.includes('B2B'));
   const sellerSubOrders = subOrders.filter((s) => s.sellerId === currentSeller.id);
-  const totalEarnings = sellerOrders.reduce((sum, o) => sum + o.total, 0);
+  const totalBulkCount = sellerSubOrders.length + sellerB2BOrders.length;
+  const totalEarnings =
+    sellerOrders.reduce((sum, o) => sum + Number(o.total || 0), 0) +
+    sellerSubOrders.reduce((sum, s) => sum + Number(s.lineTotal || 0), 0);
 
   const initials = (currentSeller.name || 'S')
     .split(' ')
@@ -67,8 +72,8 @@ export default function SellerDashboard({
   const menuItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'products', label: 'All Products', icon: Package, badge: sellerProducts.length },
-    { id: 'bulk-orders', label: 'Bulk Orders', icon: Layers, badge: sellerSubOrders.length },
-    { id: 'orders', label: 'Retail Orders', icon: Truck, badge: sellerOrders.length },
+    { id: 'bulk-orders', label: 'Bulk Orders', icon: Layers, badge: totalBulkCount },
+    { id: 'orders', label: 'Retail Orders', icon: Truck, badge: sellerRetailOrders.length },
     { id: 'costbook', label: 'FairShare CostBook', icon: Calculator },
     { id: 'voicesetu', label: 'VoiceSetu AI', icon: Mic },
     { id: 'profile', label: 'Store Profile', icon: Store },
@@ -125,10 +130,10 @@ export default function SellerDashboard({
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { icon: IndianRupee, label: 'Earnings', value: formatINR(totalEarnings) },
+              { icon: IndianRupee, label: 'Total Earnings', value: formatINR(totalEarnings) },
               { icon: Package, label: 'Products', value: sellerProducts.length },
-              { icon: ShoppingBag, label: 'Orders', value: sellerOrders.length },
-              { icon: Truck, label: 'Sub-Orders', value: sellerSubOrders.length },
+              { icon: ShoppingBag, label: 'Retail Orders', value: sellerRetailOrders.length },
+              { icon: Layers, label: 'Bulk Orders', value: totalBulkCount },
             ].map((k) => {
               const Icon = k.icon;
               return (
@@ -148,16 +153,25 @@ export default function SellerDashboard({
               <RevenueChart totalEarnings={totalEarnings} />
             </div>
             <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs space-y-3">
-              <h3 className="text-sm font-bold text-slate-900">Recent Orders</h3>
-              {sellerOrders.length === 0 ? (
+              <h3 className="text-sm font-bold text-slate-900">Recent Orders (Bulk &amp; Retail)</h3>
+              {sellerOrders.length === 0 && sellerSubOrders.length === 0 ? (
                 <p className="text-xs text-slate-500">No orders received yet.</p>
               ) : (
                 <div className="space-y-2">
-                  {sellerOrders.slice(0, 4).map((o) => (
+                  {sellerSubOrders.slice(0, 3).map((sub) => (
+                    <div key={sub.id} className="p-3 rounded-xl bg-[#EFFAF3] border border-[#CBE2D3] flex justify-between items-center text-xs">
+                      <div>
+                        <div className="font-bold text-[#1B4332]">{sub.id} · {sub.productTitle} (Bulk)</div>
+                        <div className="text-[11px] text-slate-600">{sub.qty} {sub.unit}s · {sub.status}</div>
+                      </div>
+                      <span className="font-extrabold text-[#1B4332]">{formatINR(sub.lineTotal)}</span>
+                    </div>
+                  ))}
+                  {sellerOrders.slice(0, 3).map((o) => (
                     <div key={o.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center text-xs">
                       <div>
                         <div className="font-bold text-slate-900">{o.id} · {o.buyerName}</div>
-                        <div className="text-[11px] text-slate-500">{o.status}</div>
+                        <div className="text-[11px] text-slate-500">{o.buyerType} · {o.status}</div>
                       </div>
                       <span className="font-extrabold text-[#1B4332]">{formatINR(o.total)}</span>
                     </div>
@@ -222,15 +236,15 @@ export default function SellerDashboard({
         <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
           <div>
             <h2 className="text-lg font-bold text-slate-900">
-              Bulk Orders Assigned to You ({sellerSubOrders.length})
+              Bulk Orders Assigned to You ({totalBulkCount})
             </h2>
             <p className="text-xs text-slate-500">
-              Admin-confirmed collective bulk orders showing your allocated units and shared delivery details.
+              Admin-confirmed collective bulk orders and B2B wholesale orders showing your allocated units and shared delivery details.
             </p>
           </div>
-          {sellerSubOrders.length === 0 ? (
+          {totalBulkCount === 0 ? (
             <p className="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl">
-              No bulk orders assigned yet. Once Admin clicks &quot;Confirm Seller Order&quot; in /admin, your allocation appears here.
+              No bulk orders assigned yet. Once Admin clicks &quot;Transfer to Seller(s)&quot; in /admin, your allocation appears here.
             </p>
           ) : (
             <div className="space-y-3">
@@ -261,42 +275,26 @@ export default function SellerDashboard({
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-        </div>
-      )}
 
-      {/* Orders & Sub-Orders */}
-      {activeSection === 'orders' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 animate-fade-up">
-          <h2 className="text-lg font-bold text-slate-900">Orders &amp; Collective Sub-Orders</h2>
-
-          {sellerSubOrders.length > 0 && (
-            <div className="space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#1B4332]">
-                Admin-Confirmed Bulk RFQ Sub-Orders ({sellerSubOrders.length})
-              </div>
-              {sellerSubOrders.map((sub) => (
-                <div key={sub.id} className="p-4 rounded-xl bg-[#EFFAF3] border border-[#CBE2D3] flex flex-wrap items-center justify-between gap-3 text-xs">
+              {sellerB2BOrders.map((order) => (
+                <div key={order.id} className="p-4 rounded-xl bg-[#FEF8E8] border border-[#FDE68A] flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="space-y-0.5">
-                    <div className="font-bold text-[#1B4332]">
-                      {sub.id} (Main Order: {sub.mainOrderId}) · {sub.productTitle}
-                    </div>
+                    <div className="font-bold text-[#92400E]">{order.id} · {order.buyerName} ({order.buyerType})</div>
                     <div className="text-slate-600">
-                      Your Allocation: <strong>{sub.qty} {sub.unit}s</strong> ({sub.readyQty} ready + {sub.futureQty} future) @ {formatINR(sub.ratePerUnit)}/{sub.unit}
+                      {order.items?.map((i) => `${i.title} × ${i.qty}`).join(', ')}
                     </div>
-                    <div className="text-slate-600">
-                      Shared Delivery: <strong>{sub.deliveryLocation || 'Bhubaneswar, Odisha'}</strong> · Dispatch by: <strong>{sub.dispatchDate}</strong>
-                    </div>
+                    {order.deliveryAddress && (
+                      <div className="text-slate-600">Delivery: {order.deliveryAddress}</div>
+                    )}
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="font-extrabold text-[#1B4332] text-sm">{formatINR(sub.lineTotal)}</span>
+                    <span className="font-extrabold text-[#1B4332] text-sm">{formatINR(order.total)}</span>
                     <select
-                      value={sub.status}
-                      onChange={(e) => onUpdateSubOrderStatus && onUpdateSubOrderStatus(sub.id, e.target.value)}
-                      className="border border-[#B7DEC6] rounded-lg px-2.5 py-1.5 bg-white font-semibold cursor-pointer"
+                      value={order.status}
+                      onChange={(e) => onUpdateOrderStatus(order.id, e.target.value)}
+                      className="border border-[#FDE68A] rounded-lg px-2.5 py-1.5 bg-white font-semibold cursor-pointer"
                     >
-                      {['Confirmed / Reserved', 'In Production', 'Quality Check', 'Dispatched', 'Delivered'].map((st) => (
+                      {['Pending', 'Packed', 'Shipped', 'Delivered'].map((st) => (
                         <option key={st} value={st}>{st}</option>
                       ))}
                     </select>
@@ -305,42 +303,43 @@ export default function SellerDashboard({
               ))}
             </div>
           )}
+        </div>
+      )}
 
-          {sellerOrders.length === 0 && sellerSubOrders.length === 0 ? (
-            <p className="text-xs text-slate-500">No orders yet for this seller.</p>
+      {/* Retail Orders (B2C Only) */}
+      {activeSection === 'orders' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 animate-fade-up">
+          <h2 className="text-lg font-bold text-slate-900">Retail Orders ({sellerRetailOrders.length})</h2>
+          {sellerRetailOrders.length === 0 ? (
+            <p className="text-xs text-slate-500">No retail orders yet for this seller.</p>
           ) : (
-            sellerOrders.length > 0 && (
-              <div className="space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Direct Retail &amp; Pooled Orders ({sellerOrders.length})
-                </div>
-                {sellerOrders.map((order) => (
-                  <div key={order.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div>
-                      <div className="font-bold text-slate-900">{order.id} · {order.buyerName}</div>
-                      <div className="text-slate-500">
-                        {order.items?.map((i) => `${i.title} × ${i.qty}`).join(', ')}
-                      </div>
-                      {order.deliveryAddress && (
-                        <div className="text-slate-500">Delivery: {order.deliveryAddress}</div>
-                      )}
+            <div className="space-y-3">
+              {sellerRetailOrders.map((order) => (
+                <div key={order.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <div className="font-bold text-slate-900">{order.id} · {order.buyerName}</div>
+                    <div className="text-slate-500">
+                      {order.items?.map((i) => `${i.title} × ${i.qty}`).join(', ')}
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-extrabold text-[#1B4332]">{formatINR(order.total)}</span>
-                      <select
-                        value={order.status}
-                        onChange={(e) => onUpdateOrderStatus(order.id, e.target.value)}
-                        className="border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-semibold cursor-pointer"
-                      >
-                        {['Pending', 'Packed', 'Shipped', 'Delivered'].map((st) => (
-                          <option key={st} value={st}>{st}</option>
-                        ))}
-                      </select>
-                    </div>
+                    {order.deliveryAddress && (
+                      <div className="text-slate-500">Delivery: {order.deliveryAddress}</div>
+                    )}
                   </div>
-                ))}
-              </div>
-            )
+                  <div className="flex items-center gap-3">
+                    <span className="font-extrabold text-[#1B4332]">{formatINR(order.total)}</span>
+                    <select
+                      value={order.status}
+                      onChange={(e) => onUpdateOrderStatus(order.id, e.target.value)}
+                      className="border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-semibold cursor-pointer"
+                    >
+                      {['Pending', 'Packed', 'Shipped', 'Delivered'].map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

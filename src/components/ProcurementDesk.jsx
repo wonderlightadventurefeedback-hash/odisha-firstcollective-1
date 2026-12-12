@@ -32,6 +32,7 @@ export default function ProcurementDesk({
   onToggleOfferSelection,
   onExecuteReservation,
   onPlaceBulkOrder,
+  onCancelRfq,
   onOpenMakerPass,
   onUpdateSubOrderQc,
 }) {
@@ -382,30 +383,49 @@ export default function ProcurementDesk({
                     </div>
                   </div>
                   {onPlaceBulkOrder && (
-                    <button
-                      disabled={
-                        matchedSuppliers.length === 0 ||
-                        activeRfq.status === 'Pending Admin Approval' ||
-                        activeRfq.status === 'Approved (Ready to Transfer)' ||
-                        activeRfq.status === 'Transferred to Seller(s)' ||
-                        activeRfq.status === 'Confirmed & Sent to Sellers'
-                      }
-                      onClick={() => {
-                        setCheckoutRfq(activeRfq);
-                        setOrderBuyerName(currentProfile?.fullName || currentUser?.email?.split('@')[0] || activeRfq.buyerName || '');
-                        setOrderBuyerPhone(currentProfile?.phone || activeRfq.buyerPhone || '');
-                        setOrderDelivery(currentProfile?.deliveryAddress || activeRfq.deliveryLocation || '');
-                      }}
-                      className="bg-[#D97706] hover:bg-[#B45309] disabled:bg-[#1B4332] disabled:opacity-90 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer shrink-0 btn-hover"
-                    >
-                      {activeRfq.status === 'Pending Admin Approval'
-                        ? 'Submitted · Awaiting Admin Approval'
-                        : activeRfq.status === 'Approved (Ready to Transfer)'
-                        ? 'Your Order is Placed & Approved ✓'
-                        : activeRfq.status === 'Transferred to Seller(s)' || activeRfq.status === 'Confirmed & Sent to Sellers'
-                        ? 'Your Order is Placed & Sent to Sellers ✓'
-                        : `Place Bulk Order (${formatINR(displayAvgRate * activeRfq.quantity)})`}
-                    </button>
+                    <div className="flex flex-wrap gap-2 shrink-0">
+                      {onCancelRfq &&
+                        activeRfq.status !== 'Approved (Ready to Transfer)' &&
+                        activeRfq.status !== 'Transferred to Seller(s)' &&
+                        activeRfq.status !== 'Confirmed & Sent to Sellers' &&
+                        activeRfq.status !== 'Confirmed / Reserved' &&
+                        activeRfq.status !== 'Cancelled' && (
+                          <button
+                            onClick={() => onCancelRfq(activeRfq)}
+                            className="border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
+                          >
+                            Cancel RFQ / Order
+                          </button>
+                        )}
+                      <button
+                        disabled={
+                          matchedSuppliers.length === 0 ||
+                          activeRfq.status === 'Pending Admin Approval' ||
+                          activeRfq.status === 'Approved (Ready to Transfer)' ||
+                          activeRfq.status === 'Transferred to Seller(s)' ||
+                          activeRfq.status === 'Confirmed & Sent to Sellers' ||
+                          activeRfq.status === 'Confirmed / Reserved' ||
+                          activeRfq.status === 'Cancelled'
+                        }
+                        onClick={() => {
+                          setCheckoutRfq(activeRfq);
+                          setOrderBuyerName(currentProfile?.fullName || currentUser?.email?.split('@')[0] || activeRfq.buyerName || '');
+                          setOrderBuyerPhone(currentProfile?.phone || activeRfq.buyerPhone || '');
+                          setOrderDelivery(currentProfile?.deliveryAddress || activeRfq.deliveryLocation || '');
+                        }}
+                        className="bg-[#D97706] hover:bg-[#B45309] disabled:bg-[#1B4332] disabled:opacity-90 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer btn-hover"
+                      >
+                        {activeRfq.status === 'Cancelled'
+                          ? 'RFQ Cancelled'
+                          : activeRfq.status === 'Pending Admin Approval'
+                          ? 'Submitted · Awaiting Admin Approval'
+                          : activeRfq.status === 'Approved (Ready to Transfer)'
+                          ? 'Your Order is Placed & Approved ✓'
+                          : activeRfq.status === 'Transferred to Seller(s)' || activeRfq.status === 'Confirmed & Sent to Sellers' || activeRfq.status === 'Confirmed / Reserved'
+                          ? 'Your Order is Placed & Sent to Sellers ✓'
+                          : `Place Bulk Order (${formatINR(displayAvgRate * activeRfq.quantity)})`}
+                      </button>
+                    </div>
                   )}
                 </div>
               ) : (
@@ -496,31 +516,50 @@ export default function ProcurementDesk({
                   </div>
 
                   {onPlaceBulkOrder && (
-                    <button
-                      disabled={
-                        agg.selectedCount === 0 ||
-                        activeRfq.status === 'Pending Admin Approval' ||
-                        activeRfq.status === 'Approved (Ready to Transfer)' ||
-                        activeRfq.status === 'Transferred to Seller(s)' ||
-                        activeRfq.status === 'Confirmed & Sent to Sellers'
-                      }
-                      onClick={() => {
-                        setCheckoutRfq(activeRfq);
-                        setOrderBuyerName(currentProfile?.fullName || currentUser?.email?.split('@')[0] || activeRfq.buyerName || '');
-                        setOrderBuyerPhone(currentProfile?.phone || activeRfq.buyerPhone || '');
-                        setOrderDelivery(currentProfile?.deliveryAddress || activeRfq.deliveryLocation || '');
-                      }}
-                      className="bg-[#D97706] disabled:bg-[#1B4332] hover:bg-[#B45309] text-white text-xs font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer btn-hover"
-                    >
-                      <PackageCheck className="w-4 h-4" />
-                      {activeRfq.status === 'Pending Admin Approval'
-                        ? 'Submitted · Awaiting Admin Approval'
-                        : activeRfq.status === 'Approved (Ready to Transfer)'
-                        ? 'Your Order is Placed & Approved ✓'
-                        : activeRfq.status === 'Transferred to Seller(s)' || activeRfq.status === 'Confirmed & Sent to Sellers'
-                        ? 'Your Order is Placed & Sent to Sellers ✓'
-                        : `Place Bulk Order (${formatINR(agg.totalValue)})`}
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      {onCancelRfq &&
+                        activeRfq.status !== 'Approved (Ready to Transfer)' &&
+                        activeRfq.status !== 'Transferred to Seller(s)' &&
+                        activeRfq.status !== 'Confirmed & Sent to Sellers' &&
+                        activeRfq.status !== 'Confirmed / Reserved' &&
+                        activeRfq.status !== 'Cancelled' && (
+                          <button
+                            onClick={() => onCancelRfq(activeRfq)}
+                            className="border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
+                          >
+                            Cancel RFQ / Order
+                          </button>
+                        )}
+                      <button
+                        disabled={
+                          agg.selectedCount === 0 ||
+                          activeRfq.status === 'Pending Admin Approval' ||
+                          activeRfq.status === 'Approved (Ready to Transfer)' ||
+                          activeRfq.status === 'Transferred to Seller(s)' ||
+                          activeRfq.status === 'Confirmed & Sent to Sellers' ||
+                          activeRfq.status === 'Confirmed / Reserved' ||
+                          activeRfq.status === 'Cancelled'
+                        }
+                        onClick={() => {
+                          setCheckoutRfq(activeRfq);
+                          setOrderBuyerName(currentProfile?.fullName || currentUser?.email?.split('@')[0] || activeRfq.buyerName || '');
+                          setOrderBuyerPhone(currentProfile?.phone || activeRfq.buyerPhone || '');
+                          setOrderDelivery(currentProfile?.deliveryAddress || activeRfq.deliveryLocation || '');
+                        }}
+                        className="bg-[#D97706] disabled:bg-[#1B4332] hover:bg-[#B45309] text-white text-xs font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer btn-hover"
+                      >
+                        <PackageCheck className="w-4 h-4" />
+                        {activeRfq.status === 'Cancelled'
+                          ? 'RFQ Cancelled'
+                          : activeRfq.status === 'Pending Admin Approval'
+                          ? 'Submitted · Awaiting Admin Approval'
+                          : activeRfq.status === 'Approved (Ready to Transfer)'
+                          ? 'Your Order is Placed & Approved ✓'
+                          : activeRfq.status === 'Transferred to Seller(s)' || activeRfq.status === 'Confirmed & Sent to Sellers' || activeRfq.status === 'Confirmed / Reserved'
+                          ? 'Your Order is Placed & Sent to Sellers ✓'
+                          : `Place Bulk Order (${formatINR(agg.totalValue)})`}
+                      </button>
+                    </div>
                   )}
                 </div>
               )}

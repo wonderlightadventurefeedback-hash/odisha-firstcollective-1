@@ -487,6 +487,16 @@ export default function App() {
     showToast(`Bulk Order ${rfq.id} submitted! Awaiting Admin confirmation.`);
   };
 
+  const handleCancelRfq = (rfq) => {
+    setRfqs((prev) => prev.filter((r) => r.id !== rfq.id));
+    deleteRow('rfqs', rfq.id);
+    const linkedOffers = offers.filter((o) => o.rfqId === rfq.id);
+    setOffers((prev) => prev.filter((o) => o.rfqId !== rfq.id));
+    linkedOffers.forEach((o) => deleteRow('offers', o.id));
+    addAudit(rfq.buyerName || 'Buyer', `Cancelled ${rfq.id} before Admin confirmation`);
+    showToast(`Cancelled ${rfq.id}`);
+  };
+
   const handleAdminApproveRfq = (rfq) => {
     setRfqs((prev) =>
       prev.map((r) => {
@@ -1101,6 +1111,7 @@ export default function App() {
             onToggleOfferSelection={handleToggleOfferSelection}
             onExecuteReservation={handleExecuteReservation}
             onPlaceBulkOrder={handlePlaceBulkOrder}
+            onCancelRfq={handleCancelRfq}
             onOpenMakerPass={setActiveMakerPassId}
             onUpdateSubOrderQc={handleUpdateSubOrderQc}
           />

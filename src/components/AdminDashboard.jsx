@@ -79,7 +79,10 @@ export default function AdminDashboard({
 
   const pendingSellers = sellers.filter((s) => s.status === 'pending');
   const approvedSellers = sellers.filter((s) => s.status === 'approved');
-  const gmv = orders.reduce((sum, o) => sum + o.total, 0);
+  const gmv =
+    orders.reduce((sum, o) => sum + Number(o.total || 0), 0) +
+    mainOrders.reduce((sum, m) => sum + Number(m.totalValue || 0), 0);
+  const totalOrdersAll = orders.length + mainOrders.length;
   const avgProductPrice =
     products.length > 0
       ? Math.round(products.reduce((s, p) => s + p.retailPrice, 0) / products.length)
@@ -140,10 +143,16 @@ export default function AdminDashboard({
     return true;
   });
 
-  const shippedCount = orders.filter((o) => o.status === 'Shipped' || o.status === 'Delivered').length;
-  const packedCount = orders.filter((o) => o.status === 'Packed').length;
-  const pendingCount = orders.filter((o) => o.status === 'Pending').length;
-  const totalOrd = Math.max(orders.length, 1);
+  const shippedCount =
+    orders.filter((o) => o.status === 'Shipped' || o.status === 'Delivered').length +
+    subOrders.filter((s) => s.status === 'Dispatched' || s.status === 'Delivered').length;
+  const packedCount =
+    orders.filter((o) => o.status === 'Packed').length +
+    subOrders.filter((s) => s.status === 'In Production' || s.status === 'Quality Check').length;
+  const pendingCount =
+    orders.filter((o) => o.status === 'Pending').length +
+    subOrders.filter((s) => s.status === 'Confirmed / Reserved').length;
+  const totalOrd = Math.max(orders.length + subOrders.length, 1);
 
   return (
     <DashboardShell
@@ -224,10 +233,10 @@ export default function AdminDashboard({
                 {[
                   {
                     icon: ShoppingBag,
-                    pill: `${orders.length} Active`,
-                    label: 'Total Orders',
-                    value: orders.length,
-                    sub: `${shippedCount} shipped · ${pendingCount} pending`,
+                    pill: `${totalOrdersAll} Total`,
+                    label: 'Total Orders (Retail + Bulk)',
+                    value: totalOrdersAll,
+                    sub: `${orders.length} retail · ${mainOrders.length} bulk main`,
                   },
                   {
                     icon: Users,
@@ -238,17 +247,17 @@ export default function AdminDashboard({
                   },
                   {
                     icon: IndianRupee,
-                    pill: `${orders.length} Txns`,
+                    pill: `${totalOrdersAll} Txns`,
                     label: 'Total GMV',
                     value: formatINR(gmv),
-                    sub: `Avg order: ${formatINR(Math.round(gmv / totalOrd))}`,
+                    sub: `Avg order: ${formatINR(Math.round(gmv / Math.max(totalOrdersAll, 1)))}`,
                   },
                   {
                     icon: MessageSquare,
-                    pill: `${pendingSellers.length + enquiries.length} Open`,
+                    pill: `${pendingSellers.length + enquiries.length + pendingRfqsCount} Open`,
                     label: 'Pending Queue',
-                    value: pendingSellers.length + enquiries.length,
-                    sub: `${pendingSellers.length} seller · ${enquiries.length} bulk enq`,
+                    value: pendingSellers.length + enquiries.length + pendingRfqsCount,
+                    sub: `${pendingSellers.length} seller · ${pendingRfqsCount} bulk rfq`,
                   },
                 ].map((card) => {
                   const Icon = card.icon;
