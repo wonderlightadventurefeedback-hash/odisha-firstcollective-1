@@ -108,7 +108,7 @@ export default function GalleryPage({
   return (
     <div className="bg-[#FAF9F5] text-[#1A2421] min-h-[82vh] py-10 overflow-hidden relative animate-fade-up">
       {/* Header & Filter Pills */}
-      <div className="max-w-6xl mx-auto px-4 mb-10 flex flex-wrap items-center justify-between gap-4 relative z-20">
+      <div className="max-w-7xl mx-auto px-2 sm:px-3 mb-10 flex flex-wrap items-center justify-between gap-4 relative z-20">
         <div>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1B4332] bg-[#E8F3EC] px-3 py-1 rounded-full border border-[#CBE2D3]">
             <Camera className="w-3.5 h-3.5 text-[#D97706]" />

@@ -175,7 +175,7 @@ export default function ProfilePage({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 animate-fade-up">
+    <div className="max-w-7xl mx-auto px-2 sm:px-3 py-6 animate-fade-up">
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* Left Sidebar Card (matching uploaded reference UI) */}
         <aside className="lg:col-span-3 bg-white border border-slate-200/80 rounded-2xl p-4 space-y-5 shadow-2xs">

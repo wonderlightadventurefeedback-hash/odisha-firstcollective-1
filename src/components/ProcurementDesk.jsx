@@ -92,7 +92,7 @@ export default function ProcurementDesk({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6 animate-fade-up">
+    <div className="max-w-7xl mx-auto px-2 sm:px-3 py-8 space-y-6 animate-fade-up">
       {/* Header */}
       <div className="bg-white border border-[#EAE5DA] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
         <div className="flex items-center gap-3">

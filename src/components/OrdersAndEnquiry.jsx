@@ -113,7 +113,7 @@ export function OrdersView({ orders, enquiries, reviews = [], onSubmitReview }) 
   const [comments, setComments] = useState({});
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-2 sm:px-3 py-8 space-y-8">
       <div>
         <h2 className="font-serif-display text-2xl font-bold text-[#1B4332]">
           My Orders & Shipment Tracking

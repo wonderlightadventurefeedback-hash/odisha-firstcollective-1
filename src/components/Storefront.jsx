@@ -64,7 +64,7 @@ export default function Storefront({
     <div className="space-y-12 pb-16">
       {/* 1. Hero Section — Pure Handicraft Image + Admin-Controlled Transparency */}
       {activeView === 'home' && (
-        <section className="relative bg-neutral-900 text-white pt-32 pb-32 sm:pt-36 sm:pb-36 overflow-hidden">
+        <section className="relative bg-neutral-900 text-white pt-36 pb-36 sm:pt-44 sm:pb-44 overflow-hidden">
           {/* Full-bleed real handicraft & rural product background image (no green tint) */}
           <img
             src={heroImageUrl || REAL_PHOTOS.artisanHero}
@@ -116,7 +116,7 @@ export default function Storefront({
 
       {/* 2. Browse by Exclusive Category (centered like reference) */}
       {activeView === 'home' && (
-        <section className="max-w-6xl mx-auto px-4 space-y-6">
+        <section className="max-w-7xl mx-auto px-2 sm:px-3 space-y-6">
           <div className="text-center space-y-1">
             <h2 className="font-serif-display text-2xl sm:text-3xl font-bold text-[#1B4332]">
               {t.browseCategoriesTitle}
@@ -175,7 +175,7 @@ export default function Storefront({
 
       {/* 3. Collective Highlight Split Section (mirrors "Flash Sale Bird Items" layout) */}
       {activeView === 'home' && (
-        <section className="max-w-6xl mx-auto px-4">
+        <section className="max-w-7xl mx-auto px-2 sm:px-3">
           <div className="grid lg:grid-cols-12 gap-6 items-center">
             {/* Left Showcase Photo */}
             <div className="lg:col-span-5">
@@ -257,7 +257,7 @@ export default function Storefront({
 
       {/* 4. Two Side-by-Side Promo Banners (mirrors Wholesome Nutrition & Premium Food banners) */}
       {activeView === 'home' && (
-        <section className="max-w-6xl mx-auto px-4">
+        <section className="max-w-7xl mx-auto px-2 sm:px-3">
           <div className="grid md:grid-cols-2 gap-5">
             <div className="rounded-3xl bg-[#E8F3EC] border border-[#CBE2D3] p-6 flex items-center justify-between gap-4 card-hover">
               <div className="space-y-2.5">
@@ -304,7 +304,7 @@ export default function Storefront({
 
       {/* 5. Recently Added Items Asymmetric Grid (4 products + 1 tall feature card) */}
       {activeView === 'home' && (
-        <section className="max-w-6xl mx-auto px-4 space-y-5">
+        <section className="max-w-7xl mx-auto px-2 sm:px-3 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="font-serif-display text-2xl font-bold text-[#1B4332]">
               {t.recentlyAddedTitle}
@@ -386,8 +386,8 @@ export default function Storefront({
 
       {/* 6. "Why Choose GRAMSETU AI" Wavy Full-Width Highlight Band (mirrors yellow wavy band) */}
       {activeView === 'home' && (
-        <section className="relative bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#F59E0B] py-14 px-4 overflow-hidden">
-          <div className="max-w-6xl mx-auto space-y-8">
+        <section className="relative bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#F59E0B] py-14 px-2 sm:px-3 overflow-hidden">
+          <div className="max-w-7xl mx-auto space-y-8">
             <h2 className="font-serif-display text-2xl sm:text-3xl font-bold text-center text-[#1B4332]">
               {t.whyChooseTitle}
             </h2>
@@ -476,7 +476,7 @@ export default function Storefront({
       )}
 
       {/* 7. Filterable Product Catalog Grid (shown on Home bottom & Explore Products) */}
-      <section className="max-w-6xl mx-auto px-4 space-y-5">
+      <section className="max-w-7xl mx-auto px-2 sm:px-3 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-serif-display text-2xl font-bold text-[#1B4332]">
