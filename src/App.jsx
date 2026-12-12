@@ -856,6 +856,7 @@ export default function App() {
 
         {activeView === 'gallery' && (
           <GalleryPage
+            t={t}
             products={products}
             sellers={sellers}
             onSelectProduct={(prod) => {
@@ -919,15 +920,18 @@ export default function App() {
               GRAMSETU <span className="text-[#FBBF24]">AI</span> · UTKALOOM
             </div>
             <p className="text-[#A7F3D0] mt-0.5">
-              Gaon to Growth — Turning fragmented rural capacity into organised collective supply.
+              {t.footerSub}
             </p>
           </div>
           <div className="flex flex-wrap gap-5 text-[#D1FAE5]">
             <button onClick={() => setActiveView('home')} className="hover:text-white cursor-pointer">
-              Home
+              {t.home}
             </button>
             <button onClick={() => setActiveView('procurement')} className="hover:text-[#FBBF24] cursor-pointer">
-              Procurement Desk
+              {t.wholesale}
+            </button>
+            <button onClick={() => setActiveView('gallery')} className="hover:text-[#FBBF24] cursor-pointer">
+              {t.gallery}
             </button>
             <button onClick={() => navigateRoute('/seller')} className="hover:text-[#FBBF24] font-semibold cursor-pointer">
               Producer Panel (/seller)

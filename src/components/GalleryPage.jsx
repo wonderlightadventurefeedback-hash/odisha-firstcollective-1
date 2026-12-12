@@ -13,6 +13,7 @@ const SELLER_SHOWCASE_PHOTOS = [
 ];
 
 export default function GalleryPage({
+  t,
   products,
   sellers,
   onSelectProduct,
@@ -111,13 +112,13 @@ export default function GalleryPage({
         <div>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1B4332] bg-[#E8F3EC] px-3 py-1 rounded-full border border-[#CBE2D3]">
             <Camera className="w-3.5 h-3.5 text-[#D97706]" />
-            RuralSetu Visual Showcase
+            {t?.galleryBadge || 'RuralSetu Visual Showcase'}
           </span>
           <h1 className="font-serif-display text-3xl sm:text-4xl font-bold text-[#1B4332] mt-2">
-            Artisan &amp; Product Gallery
+            {t?.galleryTitle || 'Artisan & Product Gallery'}
           </h1>
           <p className="text-xs text-[#5C6B63] mt-1">
-            Explore verified rural producers, SHGs, and authentic crafts across India.
+            {t?.gallerySub || 'Explore verified rural producers, SHGs, and authentic crafts across India.'}
           </p>
         </div>
 

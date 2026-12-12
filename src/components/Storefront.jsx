@@ -123,10 +123,10 @@ export default function Storefront({
         <section className="max-w-6xl mx-auto px-4 space-y-6">
           <div className="text-center space-y-1">
             <h2 className="font-serif-display text-2xl sm:text-3xl font-bold text-[#1B4332]">
-              Browse by Exclusive Category
+              {t.browseCategoriesTitle}
             </h2>
             <p className="text-xs text-[#5C6B63]">
-              Direct from verified rural weavers, SHGs & farmer collectives
+              {t.browseCategoriesSub}
             </p>
           </div>
 
@@ -167,7 +167,7 @@ export default function Storefront({
                       {cat.subtitle}
                     </div>
                     <div className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-[#1B4332] bg-white/80 group-hover:bg-[#1B4332] group-hover:text-white px-2.5 py-1 rounded-full transition-colors">
-                      Explore <ArrowRight className="w-3 h-3" />
+                      {t.exploreBtn} <ArrowRight className="w-3 h-3" />
                     </div>
                   </div>
                 </button>
@@ -207,13 +207,13 @@ export default function Storefront({
             <div className="lg:col-span-7 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-serif-display text-2xl font-bold text-[#1B4332]">
-                  Collective Ready & Bulk Picks
+                  {t.collectivePicksTitle}
                 </h2>
                 <button
                   onClick={() => setActiveView('procurement')}
                   className="text-xs font-bold text-[#B45309] hover:underline flex items-center gap-1 cursor-pointer"
                 >
-                  Open RFQ Desk <ArrowRight className="w-3.5 h-3.5" />
+                  {t.openRfqDesk} <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -311,13 +311,13 @@ export default function Storefront({
         <section className="max-w-6xl mx-auto px-4 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="font-serif-display text-2xl font-bold text-[#1B4332]">
-              Recently Added Rural Products
+              {t.recentlyAddedTitle}
             </h2>
             <button
               onClick={() => setActiveView('products')}
               className="bg-[#D97706] text-white text-xs font-bold px-4 py-1.5 rounded-full cursor-pointer btn-hover"
             >
-              View All
+              {t.viewAll}
             </button>
           </div>
 
@@ -381,7 +381,7 @@ export default function Storefront({
                 onClick={() => setActiveView('products')}
                 className="w-full bg-white text-[#1B4332] font-bold text-xs py-2.5 rounded-full cursor-pointer"
               >
-                Explore All Products
+                {t.exploreAllProducts}
               </button>
             </div>
           </div>
@@ -393,7 +393,7 @@ export default function Storefront({
         <section className="relative bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#F59E0B] py-14 px-4 overflow-hidden">
           <div className="max-w-6xl mx-auto space-y-8">
             <h2 className="font-serif-display text-2xl sm:text-3xl font-bold text-center text-[#1B4332]">
-              Why Choose GRAMSETU AI
+              {t.whyChooseTitle}
             </h2>
 
             <div className="grid md:grid-cols-12 gap-6 items-center">
@@ -487,7 +487,7 @@ export default function Storefront({
               {t.featuredProducts}
             </h2>
             <p className="text-xs text-[#5C6B63]">
-              Click any product to test automatic retail-to-wholesale quantity pricing.
+              {t.featuredSub}
             </p>
           </div>
 
@@ -497,7 +497,7 @@ export default function Storefront({
               onChange={(e) => setSelectedState(e.target.value)}
               className="px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-[#E2DDD2] text-[#1B4332] outline-none cursor-pointer"
             >
-              <option value="all">All States</option>
+              <option value="all">{t.allStates}</option>
               {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
                 <option key={st} value={st}>{st}</option>
               ))}
@@ -510,7 +510,7 @@ export default function Storefront({
                   : 'bg-white border border-[#E2DDD2] text-[#43524B]'
               }`}
             >
-              All
+              {t.all}
             </button>
             {categories.map((cat) => (
               <button

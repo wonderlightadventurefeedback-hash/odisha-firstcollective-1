@@ -65,7 +65,7 @@ export default function Header({
       <div className="bg-[#143326] text-[#E2EFE8] text-[11px] py-1.5 px-4">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-4">
-            <span>Odisha-First Collective Supply</span>
+            <span>{t.topBadge}</span>
             <span className="hidden sm:inline text-[#A7F3D0]">·</span>
             <button
               onClick={onOpenSellerRegister}
@@ -101,7 +101,7 @@ export default function Header({
               className="hover:text-[#FBBF24] font-semibold flex items-center gap-1 cursor-pointer"
             >
               <Store className="w-3 h-3" />
-              Seller Portal
+              {t.sellerPortal}
             </button>
           </div>
         </div>
@@ -153,11 +153,11 @@ export default function Header({
           ) : (
             <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-[#43524B]">
               {[
-                { id: 'home', label: 'Home' },
-                { id: 'procurement', label: 'Procurement RFQ' },
-                { id: 'products', label: 'Explore Products' },
-                { id: 'gallery', label: 'Gallery' },
-                { id: 'orders', label: 'Orders' },
+                { id: 'home', label: t.home },
+                { id: 'procurement', label: t.wholesale },
+                { id: 'products', label: t.allProducts },
+                { id: 'gallery', label: t.gallery },
+                { id: 'orders', label: t.myOrders },
               ].map((item) => {
                 const active = activeView === item.id;
                 return (
@@ -215,7 +215,7 @@ export default function Header({
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#1B4332] bg-white hover:bg-[#E8F3EC] text-[#1B4332] text-xs font-bold transition-all cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Login / Sign Up</span>
+                <span>{t.loginSignup}</span>
               </button>
             ) : (
               <div className="relative">
