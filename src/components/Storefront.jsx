@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
   Truck,
@@ -58,25 +58,61 @@ export default function Storefront({
     return true;
   });
 
+  const heroSlides = [
+    heroImageUrl || REAL_PHOTOS.artisanHero,
+    '/hero/slide2.jpg',
+    '/hero/slide1.jpg',
+    '/hero/slide3.jpg',
+  ];
+  const [heroIdx, setHeroIdx] = useState(0);
+
+  useEffect(() => {
+    if (activeView !== 'home') return undefined;
+    const timer = setInterval(() => {
+      setHeroIdx((prev) => (prev + 1) % heroSlides.length);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [activeView, heroSlides.length]);
+
   const featuredTwo = products.slice(0, 2);
   const recentFour = products.slice(2, 6);
 
   return (
     <div className="space-y-12 pb-16">
-      {/* 1. Hero Section — Pure Handicraft Image + Admin-Controlled Transparency */}
+      {/* 1. Hero Section — Auto-Scrolling Craft Slideshow (every 2s) + Admin-Controlled Transparency */}
       {activeView === 'home' && (
         <section className="relative bg-neutral-900 text-white pt-36 pb-36 sm:pt-44 sm:pb-44 overflow-hidden">
-          {/* Full-bleed real handicraft & rural product background image (no green tint) */}
-          <img
-            src={heroImageUrl || REAL_PHOTOS.artisanHero}
-            alt="Indian rural handicrafts and handloom background"
-            className="absolute inset-0 z-0 w-full h-full object-cover object-center"
-          />
+          {/* Full-bleed auto-scrolling craft & SHG background images */}
+          {heroSlides.map((src, idx) => (
+            <img
+              key={`${src}-${idx}`}
+              src={src}
+              alt={`GRAMSETU rural craft showcase ${idx + 1}`}
+              className={`absolute inset-0 z-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
+                idx === heroIdx ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          ))}
           {/* Admin-controlled transparency overlay */}
           <div
             className="absolute inset-0 z-[1] transition-opacity duration-300"
             style={{ backgroundColor: `rgba(0, 0, 0, ${heroOverlayOpacity / 100})` }}
           />
+
+          {/* Slideshow Dot Indicators */}
+          <div className="absolute bottom-14 sm:bottom-16 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+            {heroSlides.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                aria-label={`Show slide ${idx + 1}`}
+                onClick={() => setHeroIdx(idx)}
+                className={`h-2 rounded-full transition-all cursor-pointer ${
+                  idx === heroIdx ? 'w-6 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
+                }`}
+              />
+            ))}
+          </div>
 
           <div className="relative max-w-7xl mx-auto px-2 sm:px-3 grid md:grid-cols-12 gap-8 items-center z-10">
             <div className="md:col-span-7 space-y-5">
