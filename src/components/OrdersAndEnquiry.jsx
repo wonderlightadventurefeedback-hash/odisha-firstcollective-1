@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Send } from 'lucide-react';
+import { X, Send, Star, MessageSquareHeart } from 'lucide-react';
 import { formatINR } from '../utils/pricing';
 
 export function EnquiryModal({ product, onClose, onSubmit }) {
@@ -107,8 +107,10 @@ export function EnquiryModal({ product, onClose, onSubmit }) {
   );
 }
 
-export function OrdersView({ orders, enquiries }) {
+export function OrdersView({ orders, enquiries, reviews = [], onSubmitReview }) {
   const steps = ['Pending', 'Packed', 'Shipped', 'Delivered'];
+  const [ratings, setRatings] = useState({});
+  const [comments, setComments] = useState({});
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
@@ -117,77 +119,157 @@ export function OrdersView({ orders, enquiries }) {
           My Orders & Shipment Tracking
         </h2>
         <p className="text-xs text-[#5C6B63] mt-0.5">
-          Seller-specific orders created automatically from your B2C & B2B checkouts.
+          Seller-specific orders stored in your database. Delivered orders prompt for buyer feedback.
         </p>
       </div>
 
-      <div className="space-y-4">
-        {orders.map((order) => {
-          const currentIdx = steps.indexOf(order.status);
-          return (
-            <div key={order.id} className="bg-white border border-[#E5E0D5] rounded-2xl p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0ECE1] pb-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-[#1B4332]">{order.id}</span>
-                    <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                        order.buyerType.includes('B2B')
-                          ? 'bg-[#FEF3C7] text-[#92400E]'
-                          : 'bg-[#E8F3EC] text-[#1B4332]'
-                      }`}
-                    >
-                      {order.buyerType}
-                    </span>
-                  </div>
-                  <div className="text-xs text-[#5C6B63] mt-0.5">
-                    Seller: <strong>{order.sellerName}</strong> · Placed on {order.createdAt}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-base font-extrabold text-[#1B4332]">{formatINR(order.total)}</div>
-                  <div className="text-[11px] text-[#5C6B63]">{order.paymentMethod}</div>
-                </div>
-              </div>
+      {orders.length === 0 ? (
+        <div className="bg-white border border-[#E5E0D5] rounded-2xl p-8 text-center text-xs text-[#5C6B63]">
+          No orders placed yet. Add products to cart and checkout to create an order.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {orders.map((order) => {
+            const currentIdx = steps.indexOf(order.status);
+            const existingReview = reviews.find((r) => r.orderId === order.id);
+            const selectedRating = ratings[order.id] || 5;
+            const commentText = comments[order.id] || '';
 
-              {/* Items */}
-              <div className="space-y-1.5">
-                {order.items.map((item, idx) => (
-                  <div key={idx} className="flex justify-between text-xs text-[#1A2421]">
-                    <span>
-                      {item.title} × <strong>{item.qty}</strong> ({formatINR(item.unitPrice)}/unit)
-                    </span>
-                    <span className="font-bold">{formatINR(item.lineTotal)}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Delivery Stepper */}
-              <div className="grid grid-cols-4 gap-2 pt-2">
-                {steps.map((st, idx) => {
-                  const done = idx <= currentIdx;
-                  return (
-                    <div key={st} className="text-center">
-                      <div
-                        className={`h-1.5 rounded-full mb-1.5 ${
-                          done ? 'bg-[#1B4332]' : 'bg-[#E5E0D5]'
-                        }`}
-                      />
+            return (
+              <div key={order.id} className="bg-white border border-[#E5E0D5] rounded-2xl p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0ECE1] pb-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm text-[#1B4332]">{order.id}</span>
                       <span
-                        className={`text-[11px] font-semibold ${
-                          done ? 'text-[#1B4332]' : 'text-[#8C9992]'
+                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                          order.buyerType?.includes('B2B')
+                            ? 'bg-[#FEF3C7] text-[#92400E]'
+                            : 'bg-[#E8F3EC] text-[#1B4332]'
                         }`}
                       >
-                        {st}
+                        {order.buyerType}
                       </span>
                     </div>
-                  );
-                })}
+                    <div className="text-xs text-[#5C6B63] mt-0.5">
+                      Seller: <strong>{order.sellerName}</strong> · Placed on {order.createdAt}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-base font-extrabold text-[#1B4332]">{formatINR(order.total)}</div>
+                    <div className="text-[11px] text-[#5C6B63]">{order.paymentMethod}</div>
+                  </div>
+                </div>
+
+                {/* Items */}
+                <div className="space-y-1.5">
+                  {order.items?.map((item, idx) => (
+                    <div key={idx} className="flex justify-between text-xs text-[#1A2421]">
+                      <span>
+                        {item.title} × <strong>{item.qty}</strong> ({formatINR(item.unitPrice)}/unit)
+                      </span>
+                      <span className="font-bold">{formatINR(item.lineTotal)}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Delivery Stepper */}
+                <div className="grid grid-cols-4 gap-2 pt-2">
+                  {steps.map((st, idx) => {
+                    const done = idx <= currentIdx;
+                    return (
+                      <div key={st} className="text-center">
+                        <div
+                          className={`h-1.5 rounded-full mb-1.5 ${
+                            done ? 'bg-[#1B4332]' : 'bg-[#E5E0D5]'
+                          }`}
+                        />
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            done ? 'text-[#1B4332]' : 'text-[#8C9992]'
+                          }`}
+                        >
+                          {st}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Post-Delivery Feedback Recommendation */}
+                {order.status === 'Delivered' && (
+                  <div className="mt-3 p-4 rounded-xl bg-[#EFFAF3] border border-[#B7DEC6] space-y-2.5 text-xs">
+                    {existingReview ? (
+                      <div className="flex items-center justify-between">
+                        <div className="font-bold text-[#1B4332] flex items-center gap-1.5">
+                          <MessageSquareHeart className="w-4 h-4" />
+                          Thank you for your feedback! ({existingReview.rating}/5 ★)
+                        </div>
+                        <span className="text-[#43524B] italic">“{existingReview.comment}”</span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="font-bold text-[#1B4332] flex items-center gap-1.5">
+                          <MessageSquareHeart className="w-4 h-4 text-[#D97706]" />
+                          Order Delivered! We recommend sharing your product feedback
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setRatings((r) => ({ ...r, [order.id]: star }))}
+                              className="cursor-pointer p-0.5"
+                            >
+                              <Star
+                                className={`w-5 h-5 ${
+                                  star <= selectedRating
+                                    ? 'fill-[#F59E0B] text-[#F59E0B]'
+                                    : 'text-slate-300'
+                                }`}
+                              />
+                            </button>
+                          ))}
+                          <span className="ml-2 text-[11px] font-semibold text-[#5C6B63]">
+                            {selectedRating} / 5 Stars
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <input
+                            value={commentText}
+                            onChange={(e) =>
+                              setComments((c) => ({ ...c, [order.id]: e.target.value }))
+                            }
+                            placeholder="Share quality, packaging, or artisan feedback..."
+                            className="flex-1 min-w-[200px] px-3 py-2 bg-white border border-[#B7DEC6] rounded-lg outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (onSubmitReview) {
+                                onSubmitReview({
+                                  orderId: order.id,
+                                  productId: order.items?.[0]?.productId || '',
+                                  buyerName: order.buyerName,
+                                  rating: selectedRating,
+                                  comment: commentText || 'Great quality rural product!',
+                                });
+                              }
+                            }}
+                            className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-4 py-2 rounded-lg cursor-pointer"
+                          >
+                            Submit Feedback
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Wholesale Enquiries */}
       {enquiries.length > 0 && (

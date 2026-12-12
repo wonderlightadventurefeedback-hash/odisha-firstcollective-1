@@ -108,7 +108,7 @@ export default function CartDrawer({
                   {group.items.map(({ product, summary }) => (
                     <div key={product.id} className="flex gap-3 items-start">
                       <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 border border-[#EAE5DA]">
-                        <ProductVisual type={product.visualType} />
+                        <ProductVisual type={product.visualType} imageUrl={product.imageUrl} alt={product.title} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-bold text-[#1A2421] truncate">{product.title}</div>

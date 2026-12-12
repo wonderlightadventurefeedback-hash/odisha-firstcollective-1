@@ -59,19 +59,28 @@ export default function Storefront({
 
   return (
     <div className="space-y-12 pb-16">
-      {/* 1. Vibrant Wavy-Bottom Hero Section (matches reference UI) */}
+      {/* 1. Smooth Classic Handicraft Hero Background Section */}
       {activeView === 'home' && (
-        <section className="relative bg-gradient-to-br from-[#1B4332] via-[#22543D] to-[#2D6A4F] text-white -mt-14 pt-20 pb-20 overflow-hidden">
-          <div className="max-w-6xl mx-auto px-4 grid md:grid-cols-12 gap-8 items-center">
-            <div className="md:col-span-7 space-y-5 z-10">
-              <span className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 text-[#FDE68A] text-[11px] font-bold px-3.5 py-1 rounded-full">
+        <section className="relative bg-[#1B4332] text-white -mt-14 pt-24 pb-24 overflow-hidden">
+          {/* Full-bleed real handicraft & rural product background image */}
+          <img
+            src={REAL_PHOTOS.artisanHero}
+            alt="Indian rural handicrafts and handloom background"
+            className="absolute inset-0 w-full h-full object-cover object-center scale-105"
+          />
+          {/* Smooth classic gradient overlay for crisp text readability */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#122D21]/92 via-[#1B4332]/78 to-[#1B4332]/35" />
+
+          <div className="relative max-w-6xl mx-auto px-4 grid md:grid-cols-12 gap-8 items-center z-10">
+            <div className="md:col-span-7 space-y-5">
+              <span className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-xs border border-white/25 text-[#FDE68A] text-[11px] font-bold px-3.5 py-1 rounded-full">
                 <Sparkles className="w-3.5 h-3.5" />
                 {t.heroBadge}
               </span>
-              <h1 className="font-serif-display text-3xl sm:text-5xl font-bold leading-tight text-white">
+              <h1 className="font-serif-display text-3xl sm:text-5xl font-bold leading-tight text-white drop-shadow-xs">
                 {t.heroTitle}
               </h1>
-              <p className="text-sm text-[#D1FAE5] max-w-lg leading-relaxed">
+              <p className="text-sm text-[#E2F5EA] max-w-lg leading-relaxed">
                 {t.heroSub}
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
@@ -89,20 +98,10 @@ export default function Storefront({
                 </button>
               </div>
             </div>
-
-            <div className="md:col-span-5 z-10">
-              <div className="rounded-3xl overflow-hidden shadow-2xl border-4 border-white/20 h-64 sm:h-72">
-                <img
-                  src={REAL_PHOTOS.artisanHero}
-                  alt="Rural Indian artisans and handloom crafts"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
           </div>
 
-          {/* Wavy Bottom SVG Edge */}
-          <div className="absolute bottom-0 left-0 right-0 leading-none overflow-hidden">
+          {/* Smooth Wavy Bottom SVG Edge */}
+          <div className="absolute bottom-0 left-0 right-0 leading-none overflow-hidden z-10">
             <svg viewBox="0 0 1440 70" className="w-full h-10 sm:h-14" preserveAspectRatio="none">
               <path
                 d="M0,32 C180,72 360,0 540,32 C720,64 900,8 1080,36 C1260,64 1350,24 1440,32 L1440,70 L0,70 Z"
@@ -126,30 +125,48 @@ export default function Storefront({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => {
-                  setSelectedCategory(cat.id);
-                  setActiveView('products');
-                }}
-                className="group bg-white border border-[#EAE5DA] rounded-2xl p-3 text-center cursor-pointer card-hover"
-              >
-                <div className="w-24 h-24 mx-auto rounded-2xl overflow-hidden bg-[#F5F2EB]">
-                  <ProductVisual
-                    type={cat.visualType}
-                    alt={cat.name}
-                    className="group-hover:scale-105 transition-transform duration-300"
-                  />
-                </div>
-                <div className="mt-3 text-xs font-bold text-[#1A2421] group-hover:text-[#1B4332]">
-                  {cat.name}
-                </div>
-                <div className="text-[10px] text-[#5C6B63] mt-0.5">
-                  {products.filter((p) => p.categoryId === cat.id).length}+ Sample Listings
-                </div>
-              </button>
-            ))}
+            {categories.map((cat) => {
+              const count = products.filter((p) => p.categoryId === cat.id).length;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => {
+                    setSelectedCategory(cat.id);
+                    setActiveView('products');
+                  }}
+                  style={{ backgroundColor: cat.bg }}
+                  className="group relative rounded-3xl p-4 text-center cursor-pointer card-hover border border-black/5 overflow-hidden flex flex-col items-center justify-between"
+                >
+                  {/* Top floating count pill */}
+                  <span className="self-end text-[10px] font-bold bg-white/90 text-[#1B4332] px-2 py-0.5 rounded-full shadow-2xs">
+                    {count}+
+                  </span>
+
+                  {/* Elevated circular/rounded photo frame */}
+                  <div className="w-24 h-24 my-2 rounded-2xl overflow-hidden bg-white p-1 shadow-sm group-hover:rotate-2 group-hover:scale-105 transition-all duration-300">
+                    <div className="w-full h-full rounded-xl overflow-hidden">
+                      <ProductVisual
+                        type={cat.visualType}
+                        alt={cat.name}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Title & Hover CTA */}
+                  <div className="w-full pt-1">
+                    <div className="text-xs font-extrabold text-[#1A2421] group-hover:text-[#1B4332] line-clamp-1">
+                      {cat.name}
+                    </div>
+                    <div className="text-[10px] text-[#5C6B63] mt-0.5 line-clamp-1">
+                      {cat.subtitle}
+                    </div>
+                    <div className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-[#1B4332] bg-white/80 group-hover:bg-[#1B4332] group-hover:text-white px-2.5 py-1 rounded-full transition-colors">
+                      Explore <ArrowRight className="w-3 h-3" />
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
@@ -206,7 +223,7 @@ export default function Storefront({
                       }`}
                     >
                       <div className="h-36 rounded-xl overflow-hidden bg-white mb-3">
-                        <ProductVisual type={prod.visualType} alt={prod.title} />
+                        <ProductVisual type={prod.visualType} imageUrl={prod.imageUrl} alt={prod.title} />
                       </div>
                       <div className="flex items-center gap-1 text-[11px] text-[#F59E0B] font-bold">
                         <Star className="w-3.5 h-3.5 fill-[#F59E0B]" />
@@ -309,7 +326,7 @@ export default function Storefront({
                     className="bg-white border border-[#EAE5DA] rounded-2xl p-3.5 flex gap-3.5 items-center cursor-pointer card-hover"
                   >
                     <div className="w-24 h-24 rounded-xl overflow-hidden shrink-0 bg-[#F5F2EB]">
-                      <ProductVisual type={prod.visualType} alt={prod.title} />
+                      <ProductVisual type={prod.visualType} imageUrl={prod.imageUrl} alt={prod.title} />
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="text-[10px] font-bold text-[#B45309] uppercase">
@@ -501,6 +518,7 @@ export default function Storefront({
                   >
                     <ProductVisual
                       type={product.visualType}
+                      imageUrl={product.imageUrl}
                       alt={product.title}
                       className="group-hover:scale-105 transition-transform duration-300"
                     />

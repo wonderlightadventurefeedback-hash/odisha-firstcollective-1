@@ -28,11 +28,12 @@ export { REAL_PHOTOS };
 
 export default function ProductVisual({
   type = 'bamboo',
+  imageUrl = '',
   alt = 'Rural product',
   className = 'w-full h-full',
 }) {
   const [errored, setErrored] = useState(false);
-  const src = REAL_PHOTOS[type] || REAL_PHOTOS.bamboo;
+  const src = imageUrl || REAL_PHOTOS[type] || REAL_PHOTOS.bamboo;
 
   if (errored) {
     return (

@@ -19,6 +19,7 @@ import DashboardShell from './DashboardShell';
 import { RevenueChart, RegionDonutChart, MiniCalendar } from './DashboardWidgets';
 import { formatINR } from '../utils/pricing';
 import ProductVisual from './ProductVisual';
+import AddProductForm from './AddProductForm';
 
 export default function AdminDashboard({
   sellers,
@@ -27,15 +28,18 @@ export default function AdminDashboard({
   products,
   enquiries,
   auditLogs = [],
+  dbStatus,
   onApproveSeller,
   onRejectSeller,
   onAddCategory,
+  onAddProduct,
   onNavigateHome,
   onExportData,
 }) {
   const [activeSection, setActiveSection] = useState('overview');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [showAddModal, setShowAddModal] = useState(false);
   const [catName, setCatName] = useState('');
   const [catSub, setCatSub] = useState('');
 
@@ -102,6 +106,25 @@ export default function AdminDashboard({
       profileInitials="SA"
       onNavigateHome={onNavigateHome}
       onExportData={onExportData}
+      extraHeaderAction={
+        dbStatus && (
+          <span
+            className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              dbStatus.tablesReady
+                ? 'bg-[#E8F3EC] text-[#1B4332]'
+                : 'bg-amber-50 text-amber-800 border border-amber-200'
+            }`}
+            title={dbStatus.reason}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                dbStatus.tablesReady ? 'bg-emerald-500' : 'bg-amber-500'
+              }`}
+            />
+            {dbStatus.tablesReady ? 'Supabase Live' : 'Supabase: Run schema.sql'}
+          </span>
+        )
+      }
     >
       {activeSection === 'overview' && (
         <div className="space-y-5 animate-fade-up">
@@ -431,36 +454,42 @@ export default function AdminDashboard({
       )}
 
       {activeSection === 'categories' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 max-w-2xl animate-fade-up">
-          <h2 className="text-lg font-bold text-slate-900">Manage Marketplace Categories</h2>
-          <form onSubmit={handleAddCat} className="space-y-3 text-xs">
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 w-full animate-fade-up">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Manage Marketplace Categories</h2>
+              <p className="text-xs text-slate-500">Full-page category directory synced with Supabase</p>
+            </div>
+            <span className="text-xs font-bold bg-[#E8F3EC] text-[#1B4332] px-3 py-1 rounded-full">
+              {categories.length} Categories
+            </span>
+          </div>
+          <form onSubmit={handleAddCat} className="grid sm:grid-cols-12 gap-3 text-xs">
             <input
               required
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
               placeholder="New category name (e.g., Tribal Metalwork)"
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332]"
+              className="sm:col-span-5 px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332]"
             />
-            <div className="flex gap-2">
-              <input
-                value={catSub}
-                onChange={(e) => setCatSub(e.target.value)}
-                placeholder="Subcategories (e.g., Dhokra, brassware)"
-                className="flex-1 px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none"
-              />
-              <button
-                type="submit"
-                className="bg-[#1B4332] text-white font-bold px-5 py-2.5 rounded-xl cursor-pointer"
-              >
-                Add Category
-              </button>
-            </div>
+            <input
+              value={catSub}
+              onChange={(e) => setCatSub(e.target.value)}
+              placeholder="Subcategories (e.g., Dhokra, brassware)"
+              className="sm:col-span-5 px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none"
+            />
+            <button
+              type="submit"
+              className="sm:col-span-2 bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-5 py-2.5 rounded-xl cursor-pointer"
+            >
+              + Add Category
+            </button>
           </form>
-          <div className="grid sm:grid-cols-2 gap-2.5 pt-2">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
             {categories.map((c) => (
-              <div key={c.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                <div className="font-bold text-[#1B4332]">{c.name}</div>
-                <div className="text-slate-500">{c.subtitle}</div>
+              <div key={c.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs card-hover">
+                <div className="font-bold text-sm text-[#1B4332]">{c.name}</div>
+                <div className="text-slate-500 mt-0.5">{c.subtitle}</div>
               </div>
             ))}
           </div>
@@ -468,24 +497,62 @@ export default function AdminDashboard({
       )}
 
       {activeSection === 'products' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
-          <h2 className="text-lg font-bold text-slate-900">All Marketplace Products ({products.length})</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {products.map((p) => (
-              <div key={p.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex gap-3 items-center">
-                <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0">
-                  <ProductVisual type={p.visualType} />
-                </div>
-                <div className="min-w-0 text-xs">
-                  <div className="font-bold text-slate-900 truncate">{p.title}</div>
-                  <div className="text-slate-500">
-                    Retail {formatINR(p.retailPrice)} · Bulk {formatINR(p.wholesalePrice)}
-                  </div>
-                  <div className="text-[11px] text-[#1B4332] font-semibold">Stock: {p.stock}</div>
-                </div>
-              </div>
-            ))}
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 animate-fade-up">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">All Marketplace Products ({products.length})</h2>
+              <p className="text-xs text-slate-500">Click + Add Product to publish a new product</p>
+            </div>
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="bg-[#1B4332] hover:bg-[#143326] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              <Plus className="w-4 h-4" /> Add Product
+            </button>
           </div>
+
+          {products.length === 0 ? (
+            <div className="p-10 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-500">
+              No products in database yet. Click <strong>+ Add Product</strong> at the top right.
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {products.map((p) => (
+                <div key={p.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex gap-3 items-center card-hover">
+                  <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-white">
+                    <ProductVisual type={p.visualType} imageUrl={p.imageUrl} alt={p.title} />
+                  </div>
+                  <div className="min-w-0 text-xs">
+                    <div className="font-bold text-slate-900 truncate">{p.title}</div>
+                    <div className="text-slate-500">
+                      Retail {formatINR(p.retailPrice)} · Bulk {formatINR(p.wholesalePrice)}
+                    </div>
+                    <div className="text-[11px] text-[#1B4332] font-semibold">Stock: {p.stock}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {showAddModal && (
+            <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+              <div className="relative w-full max-w-3xl my-auto">
+                <button
+                  onClick={() => setShowAddModal(false)}
+                  className="absolute top-4 right-4 z-10 p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+                <AddProductForm
+                  categories={categories}
+                  sellers={approvedSellers}
+                  allowSellerSelect={true}
+                  onAddProduct={onAddProduct}
+                  onDone={() => setShowAddModal(false)}
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
 

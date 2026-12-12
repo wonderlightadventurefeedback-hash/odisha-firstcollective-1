@@ -7,6 +7,12 @@ import {
   Store,
   Sparkles,
   X,
+  User,
+  ShieldCheck,
+  Package,
+  Layers,
+  LogIn,
+  LogOut,
 } from 'lucide-react';
 
 export default function Header({
@@ -22,8 +28,13 @@ export default function Header({
   onOpenCart,
   onOpenSellerRegister,
   onNavigateRoute,
+  currentUser,
+  currentProfile,
+  onOpenAuth,
+  onSignOut,
 }) {
   const [showSearch, setShowSearch] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   return (
     <header className="sticky top-0 z-40">
@@ -172,6 +183,114 @@ export default function Header({
               <ShoppingCart className="w-3.5 h-3.5 text-[#FBBF24]" />
               <span>{cartCount}</span>
             </button>
+
+            {/* Login / Profile Button + Role-Specific Dashboard Menu */}
+            {!currentUser ? (
+              <button
+                onClick={() => onOpenAuth('buyer')}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#1B4332] bg-white hover:bg-[#E8F3EC] text-[#1B4332] text-xs font-bold transition-all cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Login / Sign Up</span>
+              </button>
+            ) : (
+              <div className="relative">
+                <button
+                  onClick={() => setShowProfileMenu((v) => !v)}
+                  className="flex items-center gap-1.5 pl-1.5 pr-3 py-1 rounded-full border border-[#DCD6C8] bg-[#FAF9F5] hover:border-[#1B4332] text-[#1B4332] transition-all cursor-pointer"
+                  title="Account & Profile"
+                >
+                  <span className="w-6 h-6 rounded-full bg-[#1B4332] text-white flex items-center justify-center text-[10px] font-bold">
+                    {(currentProfile?.fullName || currentUser.email || 'U')
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </span>
+                  <span className="hidden sm:inline text-xs font-bold max-w-[90px] truncate">
+                    {currentProfile?.fullName || 'Profile'}
+                  </span>
+                </button>
+
+                {showProfileMenu && (
+                  <div className="absolute right-0 mt-2 w-60 bg-white border border-[#E5E0D5] rounded-2xl shadow-xl p-2 z-50 text-xs animate-fade-up">
+                    <div className="px-3 py-2 border-b border-[#F0ECE1]">
+                      <div className="font-bold text-[#1A2421] truncate">
+                        {currentProfile?.fullName || currentUser.email}
+                      </div>
+                      <div className="text-[11px] text-[#5C6B63] truncate">
+                        {currentUser.email}
+                      </div>
+                      <span className="inline-block mt-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#E8F3EC] text-[#1B4332]">
+                        {currentProfile?.role || 'buyer'} Profile
+                      </span>
+                    </div>
+
+                    <div className="py-1 space-y-0.5">
+                      {currentProfile?.role === 'seller' && (
+                        <button
+                          onClick={() => {
+                            setShowProfileMenu(false);
+                            onNavigateRoute('/seller');
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-[#E8F3EC] text-[#1B4332] font-bold cursor-pointer"
+                        >
+                          <Store className="w-3.5 h-3.5" />
+                          Open Seller Dashboard
+                        </button>
+                      )}
+
+                      {currentProfile?.role === 'buyer' && (
+                        <>
+                          <button
+                            onClick={() => {
+                              setActiveView('orders');
+                              setShowProfileMenu(false);
+                            }}
+                            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-[#E8F3EC] text-[#1B4332] font-bold cursor-pointer"
+                          >
+                            <Package className="w-3.5 h-3.5" />
+                            Buyer Dashboard (My Orders)
+                          </button>
+                          <button
+                            onClick={() => {
+                              setActiveView('procurement');
+                              setShowProfileMenu(false);
+                            }}
+                            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-[#F5F2EB] text-[#1A2421] font-semibold cursor-pointer"
+                          >
+                            <Layers className="w-3.5 h-3.5 text-[#D97706]" />
+                            Procurement RFQ Desk
+                          </button>
+                        </>
+                      )}
+
+                      {currentProfile?.role === 'admin' && (
+                        <button
+                          onClick={() => {
+                            setShowProfileMenu(false);
+                            onNavigateRoute('/admin');
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-[#E8F3EC] text-[#1B4332] font-bold cursor-pointer"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          Open Admin Panel
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => {
+                          setShowProfileMenu(false);
+                          onSignOut();
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-red-50 text-red-600 font-semibold cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        Sign Out
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

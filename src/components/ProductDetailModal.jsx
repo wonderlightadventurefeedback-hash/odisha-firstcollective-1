@@ -51,7 +51,7 @@ export default function ProductDetailModal({
           {/* Left: Visual + Artisan Story */}
           <div className="md:col-span-5 space-y-4">
             <div className="h-64 rounded-2xl overflow-hidden border border-[#E5E0D5]">
-              <ProductVisual type={product.visualType} />
+              <ProductVisual type={product.visualType} imageUrl={product.imageUrl} alt={product.title} />
             </div>
 
             {seller && (

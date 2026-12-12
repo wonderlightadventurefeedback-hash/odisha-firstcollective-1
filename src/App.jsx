@@ -9,20 +9,20 @@ import { EnquiryModal, OrdersView } from './components/OrdersAndEnquiry';
 import SellerDashboard from './components/SellerDashboard';
 import AdminDashboard from './components/AdminDashboard';
 import SellerRegisterModal from './components/SellerRegisterModal';
+import { AuthModal, AdminLoginGate } from './components/AuthPages';
 import { TRANSLATIONS } from './data/translations';
 import { executeCollectiveReservation } from './utils/collectiveEngine';
+import { INITIAL_CATEGORIES } from './data/ruralSetuData';
 import {
-  INITIAL_CATEGORIES,
-  INITIAL_SELLERS,
-  INITIAL_PRODUCTS,
-  INITIAL_ORDERS,
-  INITIAL_ENQUIRIES,
-  INITIAL_RFQS,
-  INITIAL_OFFERS,
-  INITIAL_MAKERPASS,
-  INITIAL_COSTBOOK,
-  INITIAL_AUDIT_LOGS,
-} from './data/ruralSetuData';
+  supabase,
+  checkSupabaseTables,
+  fetchTable,
+  upsertRow,
+  upsertRows,
+  deleteRow,
+  fetchOrCreateProfile,
+  signOutUser,
+} from './utils/supabaseClient';
 
 function usePersistentState(key, defaultValue) {
   const [state, setState] = useState(() => {
@@ -57,23 +57,25 @@ export default function App() {
   const [lang, setLang] = useState('en');
   const [activeView, setActiveView] = useState('home');
 
-  const [categories, setCategories] = usePersistentState('gs_categories', INITIAL_CATEGORIES);
-  const [sellers, setSellers] = usePersistentState('gs_sellers', INITIAL_SELLERS);
-  const [products, setProducts] = usePersistentState('gs_products', INITIAL_PRODUCTS);
-  const [orders, setOrders] = usePersistentState('gs_orders', INITIAL_ORDERS);
-  const [enquiries, setEnquiries] = usePersistentState('gs_enquiries', INITIAL_ENQUIRIES);
-  const [rfqs, setRfqs] = usePersistentState('gs_rfqs', INITIAL_RFQS);
-  const [offers, setOffers] = usePersistentState('gs_offers', INITIAL_OFFERS);
-  const [mainOrders, setMainOrders] = usePersistentState('gs_main_orders', []);
-  const [subOrders, setSubOrders] = usePersistentState('gs_sub_orders', []);
-  const [makerPasses] = usePersistentState('gs_makerpasses', INITIAL_MAKERPASS);
-  const [costBook, setCostBook] = usePersistentState('gs_costbook', INITIAL_COSTBOOK);
-  const [auditLogs, setAuditLogs] = usePersistentState('gs_audit_logs', INITIAL_AUDIT_LOGS);
+  // Database-backed state (no hardcoded mock records)
+  const [categories, setCategories] = usePersistentState('gs_categories_db', INITIAL_CATEGORIES);
+  const [sellers, setSellers] = usePersistentState('gs_sellers_db', []);
+  const [products, setProducts] = usePersistentState('gs_products_db', []);
+  const [orders, setOrders] = usePersistentState('gs_orders_db', []);
+  const [enquiries, setEnquiries] = usePersistentState('gs_enquiries_db', []);
+  const [rfqs, setRfqs] = usePersistentState('gs_rfqs_db', []);
+  const [offers, setOffers] = usePersistentState('gs_offers_db', []);
+  const [mainOrders, setMainOrders] = usePersistentState('gs_main_orders_db', []);
+  const [subOrders, setSubOrders] = usePersistentState('gs_sub_orders_db', []);
+  const [reviews, setReviews] = usePersistentState('gs_reviews_db', []);
+  const [makerPasses] = useState([]);
+  const [costBook, setCostBook] = usePersistentState('gs_costbook_db', []);
+  const [auditLogs, setAuditLogs] = usePersistentState('gs_audit_logs_db', []);
 
-  const [cart, setCart] = usePersistentState('gs_cart', []);
-  const [wishlist, setWishlist] = usePersistentState('gs_wishlist', ['PROD-SAMB-1', 'PROD-001']);
+  const [cart, setCart] = usePersistentState('gs_cart_db', []);
+  const [wishlist, setWishlist] = usePersistentState('gs_wishlist_db', []);
 
-  const [activeSellerId, setActiveSellerId] = useState('SEL-OD1');
+  const [activeSellerId, setActiveSellerId] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedState, setSelectedState] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -83,7 +85,78 @@ export default function App() {
   const [enquiryProduct, setEnquiryProduct] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSellerRegOpen, setIsSellerRegOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authInitialRole, setAuthInitialRole] = useState('buyer');
+  const [currentUser, setCurrentUser] = useState(null);
+  const [currentProfile, setCurrentProfile] = useState(null);
   const [toast, setToast] = useState('');
+  const [dbStatus, setDbStatus] = useState({ connected: false, tablesReady: false, reason: 'Checking...' });
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (session?.user) {
+        setCurrentUser(session.user);
+        const prof = await fetchOrCreateProfile(session.user);
+        setCurrentProfile(prof);
+      }
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (_event, session) => {
+        if (session?.user) {
+          setCurrentUser(session.user);
+          const prof = await fetchOrCreateProfile(session.user);
+          setCurrentProfile(prof);
+        } else {
+          setCurrentUser(null);
+          setCurrentProfile(null);
+        }
+      }
+    );
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function initSupabase() {
+      const status = await checkSupabaseTables();
+      if (!active) return;
+      setDbStatus(status);
+
+      if (status.tablesReady) {
+        const [sbCats, sbSellers, sbProds, sbRfqs, sbOffers, sbMain, sbSubs, sbOrders, sbEnq, sbLogs, sbReviews] =
+          await Promise.all([
+            fetchTable('categories'),
+            fetchTable('sellers'),
+            fetchTable('products'),
+            fetchTable('rfqs'),
+            fetchTable('offers'),
+            fetchTable('main_orders'),
+            fetchTable('sub_orders'),
+            fetchTable('orders'),
+            fetchTable('enquiries'),
+            fetchTable('audit_logs'),
+            fetchTable('reviews'),
+          ]);
+
+        if (!active) return;
+        if (sbCats) setCategories(sbCats); else upsertRows('categories', INITIAL_CATEGORIES);
+        if (sbSellers) setSellers(sbSellers);
+        if (sbProds) setProducts(sbProds);
+        if (sbRfqs) setRfqs(sbRfqs);
+        if (sbOffers) setOffers(sbOffers);
+        if (sbMain) setMainOrders(sbMain);
+        if (sbSubs) setSubOrders(sbSubs);
+        if (sbOrders) setOrders(sbOrders);
+        if (sbEnq) setEnquiries(sbEnq);
+        if (sbLogs) setAuditLogs(sbLogs);
+        if (sbReviews) setReviews(sbReviews);
+      }
+    }
+    initSupabase();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const onPopState = () => setRoute(getRouteFromPath());
@@ -105,19 +178,18 @@ export default function App() {
   };
 
   const addAudit = (actor, action) => {
-    setAuditLogs((prev) => [
-      {
-        id: `AUD-${Math.floor(1000 + Math.random() * 9000)}`,
-        timestamp: new Date().toISOString().slice(0, 16).replace('T', ' '),
-        actor,
-        action,
-      },
-      ...prev,
-    ]);
+    const entry = {
+      id: `AUD-${Math.floor(1000 + Math.random() * 9000)}`,
+      timestamp: new Date().toISOString().slice(0, 16).replace('T', ' '),
+      actor,
+      action,
+    };
+    setAuditLogs((prev) => [entry, ...prev]);
+    upsertRow('audit_logs', entry);
   };
 
   const handleExportData = () => {
-    const payload = { sellers, categories, products, rfqs, offers, mainOrders, subOrders, orders, auditLogs };
+    const payload = { sellers, categories, products, rfqs, offers, mainOrders, subOrders, orders, reviews, auditLogs };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -163,8 +235,8 @@ export default function App() {
         buyerName,
         buyerType: hasWholesale ? 'B2B Wholesale' : 'B2C Retail',
         createdAt: new Date().toISOString().slice(0, 10),
-        sellerId: group.seller?.id || 'SEL-101',
-        sellerName: group.seller?.shopName || 'Rural Seller',
+        sellerId: group.seller?.id || 'SEL-DIRECT',
+        sellerName: group.seller?.shopName || 'Direct Producer',
         items: group.items.map((i) => ({
           productId: i.product.id,
           title: i.product.title,
@@ -179,6 +251,7 @@ export default function App() {
     });
 
     setOrders((prev) => [...newOrders, ...prev]);
+    upsertRows('orders', newOrders);
     setCart([]);
     setActiveView('orders');
     addAudit(buyerName, `Placed ${newOrders.length} checkout order(s)`);
@@ -187,16 +260,55 @@ export default function App() {
     );
   };
 
-  // Collective Supply Engine handlers
+  const handleSubmitReview = ({ orderId, productId, buyerName, rating, comment }) => {
+    const newReview = {
+      id: `REV-${Math.floor(1000 + Math.random() * 9000)}`,
+      orderId,
+      productId,
+      buyerName,
+      rating: Number(rating),
+      comment,
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    setReviews((prev) => [newReview, ...prev]);
+    upsertRow('reviews', newReview);
+
+    if (productId) {
+      setProducts((prev) =>
+        prev.map((p) => {
+          if (p.id === productId) {
+            const count = (p.reviewsCount || 0) + 1;
+            const avg = (((p.rating || 5) * (p.reviewsCount || 0)) + Number(rating)) / count;
+            const updated = { ...p, reviewsCount: count, rating: Number(avg.toFixed(1)) };
+            upsertRow('products', updated);
+            return updated;
+          }
+          return p;
+        })
+      );
+    }
+
+    addAudit(buyerName, `Submitted ${rating}-star feedback for order ${orderId}`);
+    showToast('Thank you! Your feedback has been saved.');
+  };
+
   const handleCreateRfq = (newRfq) => {
     setRfqs((prev) => [newRfq, ...prev]);
+    upsertRow('rfqs', newRfq);
     addAudit(newRfq.buyerName, `Created ${newRfq.id}: ${newRfq.quantity} ${newRfq.unit}s`);
     showToast(`Published ${newRfq.id} — matched eligible producers!`);
   };
 
   const handleToggleOfferSelection = (offerId) => {
     setOffers((prev) =>
-      prev.map((o) => (o.id === offerId ? { ...o, selected: !o.selected } : o))
+      prev.map((o) => {
+        if (o.id === offerId) {
+          const updated = { ...o, selected: !o.selected };
+          upsertRow('offers', updated);
+          return updated;
+        }
+        return o;
+      })
     );
   };
 
@@ -212,12 +324,23 @@ export default function App() {
       return;
     }
     setProducts(result.updatedProducts);
+    upsertRows('products', result.updatedProducts);
     setMainOrders((prev) => [result.mainOrder, ...prev]);
+    upsertRow('main_orders', result.mainOrder);
     setSubOrders((prev) => [...result.subOrders, ...prev]);
+    upsertRows('sub_orders', result.subOrders);
     setRfqs((prev) =>
-      prev.map((r) => (r.id === rfq.id ? { ...r, status: 'Confirmed / Reserved' } : r))
+      prev.map((r) => {
+        if (r.id === rfq.id) {
+          const updated = { ...r, status: 'Confirmed / Reserved' };
+          upsertRow('rfqs', updated);
+          return updated;
+        }
+        return r;
+      })
     );
     setAuditLogs((prev) => [...result.auditEntries, ...prev]);
+    upsertRows('audit_logs', result.auditEntries);
     showToast(
       `Created ${result.mainOrder.id} with ${result.subOrders.length} supplier sub-orders!`
     );
@@ -232,6 +355,7 @@ export default function App() {
       status: 'Offer Received',
     };
     setOffers((prev) => [newOffer, ...prev]);
+    upsertRow('offers', newOffer);
     addAudit(offerData.sellerId, `Submitted offer ${newOffer.id} for ${offerData.rfqId}`);
     showToast(`Offer ${newOffer.id} submitted for ${offerData.rfqId}!`);
   };
@@ -251,69 +375,148 @@ export default function App() {
   };
 
   const handleSubmitEnquiry = (enq) => {
-    setEnquiries((prev) => [
-      {
-        id: `ENQ-${Math.floor(100 + Math.random() * 900)}`,
-        ...enq,
-        status: 'Pending Quote',
-        createdAt: new Date().toISOString().slice(0, 10),
-      },
-      ...prev,
-    ]);
+    const newEnq = {
+      id: `ENQ-${Math.floor(100 + Math.random() * 900)}`,
+      ...enq,
+      status: 'Pending Quote',
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    setEnquiries((prev) => [newEnq, ...prev]);
+    upsertRow('enquiries', newEnq);
     showToast('Wholesale enquiry sent to producer!');
   };
 
   const handleAddProduct = (newProduct) => {
     setProducts((prev) => [newProduct, ...prev]);
+    upsertRow('products', newProduct);
     addAudit(newProduct.sellerId, `Published product ${newProduct.title}`);
-    showToast(`Published "${newProduct.title}" to GRAMSETU AI!`);
+    showToast(`Published "${newProduct.title}" to database!`);
   };
 
   const handleUpdateOrderStatus = (orderId, status) => {
     setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status } : o))
+      prev.map((o) => {
+        if (o.id === orderId) {
+          const updated = { ...o, status };
+          upsertRow('orders', updated);
+          return updated;
+        }
+        return o;
+      })
     );
     addAudit('Producer', `Updated order ${orderId} status to ${status}`);
-    showToast(`Order ${orderId} marked as ${status}`);
+    showToast(
+      status === 'Delivered'
+        ? `Order ${orderId} Delivered! Buyer can now leave feedback.`
+        : `Order ${orderId} marked as ${status}`
+    );
   };
 
   const handleUpdateEnquiryStatus = (enqId, status) => {
     setEnquiries((prev) =>
-      prev.map((e) => (e.id === enqId ? { ...e, status } : e))
+      prev.map((e) => {
+        if (e.id === enqId) {
+          const updated = { ...e, status };
+          upsertRow('enquiries', updated);
+          return updated;
+        }
+        return e;
+      })
     );
     showToast('Wholesale quote accepted!');
   };
 
   const handleRegisterSeller = (newSeller) => {
     setSellers((prev) => [newSeller, ...prev]);
+    upsertRow('sellers', newSeller);
     addAudit(newSeller.name, `Applied for producer verification (${newSeller.shopName})`);
     showToast('Producer application submitted! Open /admin to approve.');
   };
 
   const handleApproveSeller = (sellerId) => {
     setSellers((prev) =>
-      prev.map((s) => (s.id === sellerId ? { ...s, status: 'approved' } : s))
+      prev.map((s) => {
+        if (s.id === sellerId) {
+          const updated = { ...s, status: 'approved' };
+          upsertRow('sellers', updated);
+          return updated;
+        }
+        return s;
+      })
     );
     addAudit('Super Admin', `Approved producer ${sellerId}`);
-    showToast('Producer approved & live on GRAMSETU AI!');
+    showToast('Producer approved & live!');
   };
 
   const handleRejectSeller = (sellerId) => {
     setSellers((prev) => prev.filter((s) => s.id !== sellerId));
+    deleteRow('sellers', sellerId);
     addAudit('Super Admin', `Rejected producer ${sellerId}`);
     showToast('Producer application removed.');
   };
 
   const handleAddCategory = (cat) => {
     setCategories((prev) => [...prev, cat]);
+    upsertRow('categories', cat);
     addAudit('Super Admin', `Added category ${cat.name}`);
     showToast(`Category "${cat.name}" added!`);
+  };
+
+  const handleAuthSuccess = async (user, role, explicitProfile) => {
+    setCurrentUser(user);
+    const prof = explicitProfile || (await fetchOrCreateProfile(user, role));
+    setCurrentProfile(prof);
+
+    if (prof?.role === 'seller' && prof?.shopName) {
+      setSellers((prev) => {
+        if (prev.some((s) => s.id === user.id)) return prev;
+        const newSeller = {
+          id: user.id,
+          name: prof.fullName || user.email,
+          shopName: prof.shopName,
+          village: prof.village || '',
+          district: prof.district || '',
+          state: prof.state || 'Odisha',
+          status: 'approved',
+          publicConsent: true,
+          isSample: false,
+          rating: 5.0,
+          joined: new Date().toISOString().slice(0, 10),
+          story: 'Registered rural producer.',
+          process: 'Direct from producer.',
+        };
+        upsertRow('sellers', newSeller);
+        return [newSeller, ...prev];
+      });
+      setActiveSellerId(user.id);
+    }
+    showToast(`Signed in as ${prof?.fullName || user.email} (${prof?.role || role})`);
+  };
+
+  const handleSignOut = async () => {
+    await signOutUser();
+    setCurrentUser(null);
+    setCurrentProfile(null);
+    showToast('Signed out');
+    if (route !== '/') navigateRoute('/');
   };
 
   const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
   const activeMakerPass = makerPasses.find((m) => m.id === activeMakerPassId) || null;
 
   if (route === '/admin') {
+    if (!currentUser || currentProfile?.role !== 'admin') {
+      return (
+        <AdminLoginGate
+          currentUser={currentUser}
+          currentProfile={currentProfile}
+          onAuthSuccess={handleAuthSuccess}
+          onSignOut={handleSignOut}
+          onNavigateHome={() => navigateRoute('/')}
+        />
+      );
+    }
+
     return (
       <>
         <AdminDashboard
@@ -323,9 +526,11 @@ export default function App() {
           products={products}
           enquiries={enquiries}
           auditLogs={auditLogs}
+          dbStatus={dbStatus}
           onApproveSeller={handleApproveSeller}
           onRejectSeller={handleRejectSeller}
           onAddCategory={handleAddCategory}
+          onAddProduct={handleAddProduct}
           onNavigateHome={() => navigateRoute('/')}
           onExportData={handleExportData}
         />
@@ -339,6 +544,42 @@ export default function App() {
   }
 
   if (route === '/seller') {
+    if (!currentUser || (currentProfile?.role !== 'seller' && currentProfile?.role !== 'admin')) {
+      return (
+        <div className="min-h-screen bg-[#FAF9F5] flex flex-col items-center justify-center p-4 text-center space-y-4">
+          <h2 className="font-serif-display text-2xl font-bold text-[#1B4332]">
+            Seller / Producer Login Required
+          </h2>
+          <p className="text-xs text-[#5C6B63] max-w-md">
+            Please sign in or sign up with a <strong>Seller / Producer</strong> account to access your Seller Dashboard.
+          </p>
+          <div className="flex gap-3">
+            <button
+              onClick={() => {
+                setAuthInitialRole('seller');
+                setAuthModalOpen(true);
+              }}
+              className="bg-[#1B4332] text-white text-xs font-bold px-5 py-2.5 rounded-full cursor-pointer"
+            >
+              Sign In / Sign Up as Seller
+            </button>
+            <button
+              onClick={() => navigateRoute('/')}
+              className="border border-[#D8D3C8] bg-white text-xs font-bold px-5 py-2.5 rounded-full cursor-pointer"
+            >
+              Back to Website
+            </button>
+          </div>
+          <AuthModal
+            isOpen={authModalOpen}
+            initialRole={authInitialRole}
+            onClose={() => setAuthModalOpen(false)}
+            onAuthSuccess={handleAuthSuccess}
+          />
+        </div>
+      );
+    }
+
     return (
       <>
         <SellerDashboard
@@ -387,6 +628,13 @@ export default function App() {
         onOpenCart={() => setIsCartOpen(true)}
         onOpenSellerRegister={() => setIsSellerRegOpen(true)}
         onNavigateRoute={navigateRoute}
+        currentUser={currentUser}
+        currentProfile={currentProfile}
+        onOpenAuth={(r) => {
+          setAuthInitialRole(r || 'buyer');
+          setAuthModalOpen(true);
+        }}
+        onSignOut={handleSignOut}
       />
 
       <main className="flex-1">
@@ -431,11 +679,15 @@ export default function App() {
         )}
 
         {activeView === 'orders' && (
-          <OrdersView orders={orders} enquiries={enquiries} />
+          <OrdersView
+            orders={orders}
+            enquiries={enquiries}
+            reviews={reviews}
+            onSubmitReview={handleSubmitReview}
+          />
         )}
       </main>
 
-      {/* Footer */}
       <footer className="bg-[#1B4332] text-[#D1FAE5] py-8 px-4 mt-auto">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs">
           <div>
@@ -497,6 +749,13 @@ export default function App() {
         isOpen={isSellerRegOpen}
         onClose={() => setIsSellerRegOpen(false)}
         onRegister={handleRegisterSeller}
+      />
+
+      <AuthModal
+        isOpen={authModalOpen}
+        initialRole={authInitialRole}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthSuccess={handleAuthSuccess}
       />
 
       {toast && (
