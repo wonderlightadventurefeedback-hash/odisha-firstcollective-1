@@ -31,12 +31,12 @@ export default function DashboardShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] flex text-[#1A2421]">
-      {/* Left Sidebar */}
+    <div className="h-screen overflow-hidden bg-[#F6F7F9] flex text-[#1A2421]">
+      {/* Left Sidebar (stationary while main content scrolls) */}
       <aside
         className={`${
           sidebarOpen ? 'w-64' : 'w-0 overflow-hidden'
-        } transition-all duration-200 bg-white border-r border-slate-200 flex flex-col shrink-0`}
+        } h-full transition-all duration-200 bg-white border-r border-slate-200 flex flex-col shrink-0`}
       >
         {/* Brand */}
         <div className="px-4 py-4 border-b border-slate-100 flex items-center gap-2.5">
@@ -106,7 +106,7 @@ export default function DashboardShell({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Bar */}
         <header className="bg-white border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
           <div className="flex items-center gap-3">
