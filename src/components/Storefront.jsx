@@ -59,12 +59,14 @@ export default function Storefront({
     return true;
   });
 
-  const heroSlides = [
+  const defaultHeroSlides = [
     heroImageUrl || REAL_PHOTOS.artisanHero,
     '/hero/slide2.jpg',
     '/hero/slide1.jpg',
     '/hero/slide3.jpg',
   ];
+  const customSlides = Array.isArray(siteContent.heroSlides) ? siteContent.heroSlides : [];
+  const heroSlides = defaultHeroSlides.map((def, i) => (customSlides[i] && customSlides[i].trim() ? customSlides[i].trim() : def));
   const [heroIdx, setHeroIdx] = useState(0);
 
   useEffect(() => {
@@ -713,6 +715,7 @@ export default function Storefront({
       {/* 8. Interactive Vertical Folder-Tab Gallery Showcase */}
       <FolderGalleryShowcase
         products={products}
+        siteContent={siteContent}
         onExplore={() => {
           setActiveView('gallery');
           window.scrollTo({ top: 0, behavior: 'smooth' });

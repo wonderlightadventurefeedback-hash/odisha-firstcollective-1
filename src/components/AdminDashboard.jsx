@@ -22,9 +22,12 @@ import {
   Send,
   Eye,
   ArrowUpRight,
+  Upload,
 } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 import { RevenueChart, RegionDonutChart, MiniCalendar } from './DashboardWidgets';
+import { ARCHIVE_FOLDERS } from './FolderGalleryShowcase';
+import { uploadProductImage } from '../utils/supabaseClient';
 import { formatINR } from '../utils/pricing';
 import { groupPooledProducts } from '../utils/pooledEngine';
 import { matchSuppliersForRfq } from '../utils/collectiveEngine';
@@ -568,6 +571,87 @@ export default function AdminDashboard({
                     </div>
                   ))}
                 </div>
+              </div>
+            </div>
+
+            {/* 3. Book / Folder Archive Showcase Pages Editor */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="font-bold text-[#1B4332]">
+                3. Book / Folder Archive Showcase Pages (5 Files — Edit Text &amp; Images)
+              </div>
+              <div className="space-y-3">
+                {ARCHIVE_FOLDERS.map((folder, idx) => {
+                  const ov = (siteContent.folderPages && siteContent.folderPages[folder.id]) || {};
+                  const updateFolder = (field, val) => {
+                    if (!setSiteContent) return;
+                    setSiteContent((prev) => ({
+                      ...prev,
+                      folderPages: {
+                        ...(prev.folderPages || {}),
+                        [folder.id]: {
+                          ...((prev.folderPages && prev.folderPages[folder.id]) || {}),
+                          [field]: val,
+                        },
+                      },
+                    }));
+                  };
+                  return (
+                    <div key={folder.id} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-[#1B4332]">
+                          File 0{idx + 1} · {folder.tabLabel}
+                        </span>
+                        <img
+                          src={ov.image || folder.image}
+                          alt={ov.title || folder.title}
+                          className="w-10 h-10 rounded-lg object-cover border border-slate-200"
+                        />
+                      </div>
+                      <div className="grid sm:grid-cols-2 gap-2">
+                        <input
+                          value={ov.title ?? ''}
+                          onChange={(e) => updateFolder('title', e.target.value)}
+                          placeholder={folder.title}
+                          className="px-3 py-1.5 border border-slate-200 rounded-lg"
+                        />
+                        <input
+                          value={ov.region ?? ''}
+                          onChange={(e) => updateFolder('region', e.target.value)}
+                          placeholder={folder.region}
+                          className="px-3 py-1.5 border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                      <input
+                        value={ov.summary ?? ''}
+                        onChange={(e) => updateFolder('summary', e.target.value)}
+                        placeholder={folder.summary}
+                        className="w-full px-3 py-1.5 border border-slate-200 rounded-lg"
+                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={ov.image ?? ''}
+                          onChange={(e) => updateFolder('image', e.target.value)}
+                          placeholder={`Default image: ${folder.image}`}
+                          className="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg"
+                        />
+                        <label className="px-3 py-1.5 rounded-lg bg-[#1B4332] hover:bg-[#143326] text-white text-[11px] font-bold cursor-pointer flex items-center gap-1 shrink-0">
+                          <Upload className="w-3.5 h-3.5" /> Upload Photo
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              const url = await uploadProductImage(file);
+                              if (url) updateFolder('image', url);
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -1430,15 +1514,60 @@ export default function AdminDashboard({
               </div>
 
               <div>
-                <label className="font-bold text-slate-800 block mb-1">
-                  Custom Hero Background Image URL (Optional)
+                <label className="font-bold text-slate-800 block mb-1.5">
+                  Hero Slideshow Images (Auto-scrolls every 2s · Paste URL or Upload)
                 </label>
-                <input
-                  value={heroImageUrl}
-                  onChange={(e) => setHeroImageUrl && setHeroImageUrl(e.target.value)}
-                  placeholder="Leave blank to use default rural handicraft photo"
-                  className="w-full px-3.5 py-2 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332] bg-white"
-                />
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {[0, 1, 2, 3].map((slideIdx) => {
+                    const currentVal =
+                      (Array.isArray(siteContent.heroSlides) && siteContent.heroSlides[slideIdx]) ||
+                      (slideIdx === 0 ? heroImageUrl : '');
+                    return (
+                      <div key={slideIdx} className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-2">
+                        <span className="text-[10px] font-extrabold text-[#1B4332] bg-[#E8F3EC] px-2 py-1 rounded-lg shrink-0">
+                          Slide {slideIdx + 1}
+                        </span>
+                        <input
+                          value={currentVal}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (slideIdx === 0 && setHeroImageUrl) setHeroImageUrl(val);
+                            if (setSiteContent) {
+                              setSiteContent((prev) => {
+                                const arr = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : ['', '', '', ''];
+                                arr[slideIdx] = val;
+                                return { ...prev, heroSlides: arr };
+                              });
+                            }
+                          }}
+                          placeholder={`Default Slide ${slideIdx + 1} image`}
+                          className="flex-1 min-w-0 text-[11px] outline-none"
+                        />
+                        <label className="px-2 py-1 rounded-lg bg-[#1B4332] hover:bg-[#143326] text-white text-[10px] font-bold cursor-pointer flex items-center gap-1 shrink-0">
+                          <Upload className="w-3 h-3" /> Upload
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              const url = await uploadProductImage(file);
+                              if (url && setSiteContent) {
+                                if (slideIdx === 0 && setHeroImageUrl) setHeroImageUrl(url);
+                                setSiteContent((prev) => {
+                                  const arr = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : ['', '', '', ''];
+                                  arr[slideIdx] = url;
+                                  return { ...prev, heroSlides: arr };
+                                });
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
@@ -1519,6 +1648,7 @@ export default function AdminDashboard({
                   { key: 'showWhyChoose', label: 'Show Why Choose Section' },
                   { key: 'showCatalog', label: 'Show Product Catalogue' },
                   { key: 'showRegional', label: 'Show Regional States Filter' },
+                  { key: 'showFolderGallery', label: 'Show Book / Folder Showcase' },
                 ].map((toggle) => {
                   const checked = siteContent[toggle.key] !== false;
                   return (
@@ -1534,6 +1664,87 @@ export default function AdminDashboard({
                       />
                       {toggle.label}
                     </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3. Book / Folder Archive Showcase Pages Editor */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="font-bold text-[#1B4332]">
+                3. Book / Folder Archive Showcase Pages (5 Files — Edit Text &amp; Images)
+              </div>
+              <div className="space-y-3">
+                {ARCHIVE_FOLDERS.map((folder, idx) => {
+                  const ov = (siteContent.folderPages && siteContent.folderPages[folder.id]) || {};
+                  const updateFolder = (field, val) => {
+                    if (!setSiteContent) return;
+                    setSiteContent((prev) => ({
+                      ...prev,
+                      folderPages: {
+                        ...(prev.folderPages || {}),
+                        [folder.id]: {
+                          ...((prev.folderPages && prev.folderPages[folder.id]) || {}),
+                          [field]: val,
+                        },
+                      },
+                    }));
+                  };
+                  return (
+                    <div key={folder.id} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-[#1B4332]">
+                          File 0{idx + 1} · {folder.tabLabel}
+                        </span>
+                        <img
+                          src={ov.image || folder.image}
+                          alt={ov.title || folder.title}
+                          className="w-10 h-10 rounded-lg object-cover border border-slate-200"
+                        />
+                      </div>
+                      <div className="grid sm:grid-cols-2 gap-2">
+                        <input
+                          value={ov.title ?? ''}
+                          onChange={(e) => updateFolder('title', e.target.value)}
+                          placeholder={folder.title}
+                          className="px-3 py-1.5 border border-slate-200 rounded-lg"
+                        />
+                        <input
+                          value={ov.region ?? ''}
+                          onChange={(e) => updateFolder('region', e.target.value)}
+                          placeholder={folder.region}
+                          className="px-3 py-1.5 border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                      <input
+                        value={ov.summary ?? ''}
+                        onChange={(e) => updateFolder('summary', e.target.value)}
+                        placeholder={folder.summary}
+                        className="w-full px-3 py-1.5 border border-slate-200 rounded-lg"
+                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={ov.image ?? ''}
+                          onChange={(e) => updateFolder('image', e.target.value)}
+                          placeholder={`Default image: ${folder.image}`}
+                          className="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg"
+                        />
+                        <label className="px-3 py-1.5 rounded-lg bg-[#1B4332] hover:bg-[#143326] text-white text-[11px] font-bold cursor-pointer flex items-center gap-1 shrink-0">
+                          <Upload className="w-3.5 h-3.5" /> Upload Photo
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              const url = await uploadProductImage(file);
+                              if (url) updateFolder('image', url);
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
                   );
                 })}
               </div>

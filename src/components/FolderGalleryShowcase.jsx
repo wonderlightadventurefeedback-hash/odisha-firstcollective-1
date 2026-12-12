@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { REAL_PHOTOS } from './ProductVisual';
 
-const ARCHIVE_FOLDERS = [
+export const ARCHIVE_FOLDERS = [
   {
     id: 'handloom',
     tabLabel: 'CODE_001 // HANDLOOM',
@@ -75,14 +75,21 @@ const ARCHIVE_FOLDERS = [
   },
 ];
 
-export default function FolderGalleryShowcase({ products = [], onExplore }) {
+export default function FolderGalleryShowcase({ products = [], siteContent = {}, onExplore }) {
   const [activeIdx, setActiveIdx] = useState(0);
 
+  if (siteContent.showFolderGallery === false) return null;
+
+  const overrides = siteContent.folderPages || {};
   const folders = ARCHIVE_FOLDERS.map((f, idx) => {
+    const ov = overrides[f.id] || {};
     const matched = products[idx];
     return {
       ...f,
-      image: matched?.imageUrl || f.image || REAL_PHOTOS.artisanHero,
+      title: ov.title || f.title,
+      region: ov.region || f.region,
+      summary: ov.summary || f.summary,
+      image: ov.image || matched?.imageUrl || f.image || REAL_PHOTOS.artisanHero,
     };
   });
 
