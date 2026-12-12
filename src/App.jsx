@@ -413,6 +413,102 @@ export default function App() {
     showToast(`${subOrderId}: ${qcStatus}`);
   };
 
+  const handleUpdateSubOrderStatus = (subOrderId, status) => {
+    setSubOrders((prev) =>
+      prev.map((s) => {
+        if (s.id === subOrderId) {
+          const updated = { ...s, status };
+          upsertRow('sub_orders', updated);
+          return updated;
+        }
+        return s;
+      })
+    );
+    addAudit('Seller', `Updated sub-order ${subOrderId} status to ${status}`);
+    showToast(`Sub-order ${subOrderId} updated to ${status}`);
+  };
+
+  const handleAdminConfirmRfq = (rfq) => {
+    let rfqOffers = offers.filter((o) => o.rfqId === rfq.id && o.selected);
+    if (rfqOffers.length === 0) {
+      rfqOffers = offers.filter((o) => o.rfqId === rfq.id);
+    }
+
+    if (rfqOffers.length === 0) {
+      const matches = matchSuppliersForRfq(rfq, products, sellers);
+      let rem = Number(rfq.quantity || 0);
+      for (const m of matches) {
+        if (rem <= 0) break;
+        const readyTake = Math.min(rem, m.availableReady);
+        const futureTake = Math.min(rem - readyTake, m.availableFuture);
+        const tot = readyTake + futureTake;
+        if (tot <= 0) continue;
+        rfqOffers.push({
+          id: `OFF-${Math.floor(100 + Math.random() * 900)}`,
+          rfqId: rfq.id,
+          sellerId: m.seller.id,
+          productId: m.product.id,
+          readyQty: readyTake,
+          futureQty: futureTake,
+          offeredQty: tot,
+          ratePerUnit: Number(m.product.wholesalePrice || m.product.retailPrice),
+          dispatchDate: rfq.deadline,
+          selected: true,
+          status: 'Confirmed',
+        });
+        rem -= tot;
+      }
+      if (rfqOffers.length > 0) {
+        setOffers((prev) => [...rfqOffers, ...prev]);
+        upsertRows('offers', rfqOffers);
+      }
+    }
+
+    if (rfqOffers.length === 0) {
+      showToast('No matching seller stock/capacity available for this RFQ.');
+      return;
+    }
+
+    const res = executeCollectiveReservation({
+      rfq,
+      selectedOffers: rfqOffers,
+      products,
+      sellers,
+    });
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+
+    // Attach shared deliveryLocation to every seller sub-order
+    const subsWithDelivery = res.subOrders.map((s) => ({
+      ...s,
+      deliveryLocation: rfq.deliveryLocation,
+    }));
+
+    setProducts(res.updatedProducts);
+    upsertRows('products', res.updatedProducts);
+    setMainOrders((prev) => [res.mainOrder, ...prev]);
+    upsertRow('main_orders', res.mainOrder);
+    setSubOrders((prev) => [...subsWithDelivery, ...prev]);
+    upsertRows('sub_orders', subsWithDelivery);
+    setRfqs((prev) =>
+      prev.map((r) => {
+        if (r.id === rfq.id) {
+          const updated = { ...r, status: 'Confirmed & Sent to Sellers' };
+          upsertRow('rfqs', updated);
+          return updated;
+        }
+        return r;
+      })
+    );
+    setAuditLogs((prev) => [...res.auditEntries, ...prev]);
+    upsertRows('audit_logs', res.auditEntries);
+    showToast(
+      `Confirmed ${rfq.id}! Sent separate sub-orders to ${subsWithDelivery.length} seller(s) for ${rfq.deliveryLocation}.`
+    );
+  };
+
   const handleSaveCostSheet = (sheet) => {
     setCostBook((prev) => [sheet, ...prev]);
     addAudit('Producer CostBook', `Saved cost sheet for ${sheet.productName}`);
@@ -703,6 +799,10 @@ export default function App() {
           orders={orders}
           products={products}
           enquiries={enquiries}
+          rfqs={rfqs}
+          offers={offers}
+          mainOrders={mainOrders}
+          subOrders={subOrders}
           auditLogs={auditLogs}
           dbStatus={dbStatus}
           heroOverlayOpacity={heroOverlayOpacity}
@@ -721,6 +821,7 @@ export default function App() {
           onDeleteProduct={handleDeleteProduct}
           onUpdateOrderStatus={handleUpdateOrderStatus}
           onDeleteOrder={handleDeleteOrder}
+          onAdminConfirmRfq={handleAdminConfirmRfq}
           onNavigateHome={() => navigateRoute('/')}
           onExportData={handleExportData}
         />
@@ -820,6 +921,7 @@ export default function App() {
           onSubmitOffer={handleSubmitOffer}
           onAddProduct={handleAddProduct}
           onUpdateOrderStatus={handleUpdateOrderStatus}
+          onUpdateSubOrderStatus={handleUpdateSubOrderStatus}
           onUpdateEnquiryStatus={handleUpdateEnquiryStatus}
           onNavigateHome={() => navigateRoute('/')}
           onExportData={handleExportData}

@@ -18,11 +18,13 @@ import {
   Trash2,
   Sliders,
   Layers,
+  Send,
 } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 import { RevenueChart, RegionDonutChart, MiniCalendar } from './DashboardWidgets';
 import { formatINR } from '../utils/pricing';
 import { groupPooledProducts } from '../utils/pooledEngine';
+import { matchSuppliersForRfq } from '../utils/collectiveEngine';
 import ProductVisual from './ProductVisual';
 import AddProductForm from './AddProductForm';
 
@@ -32,6 +34,10 @@ export default function AdminDashboard({
   orders,
   products,
   enquiries,
+  rfqs = [],
+  offers = [],
+  mainOrders = [],
+  subOrders = [],
   auditLogs = [],
   dbStatus,
   heroOverlayOpacity = 35,
@@ -50,6 +56,7 @@ export default function AdminDashboard({
   onDeleteProduct,
   onUpdateOrderStatus,
   onDeleteOrder,
+  onAdminConfirmRfq,
   onNavigateHome,
   onExportData,
 }) {
@@ -74,8 +81,11 @@ export default function AdminDashboard({
       ? Math.round(products.reduce((s, p) => s + p.retailPrice, 0) / products.length)
       : 0;
 
+  const pendingRfqsCount = rfqs.filter((r) => r.status !== 'Confirmed & Sent to Sellers' && r.status !== 'Confirmed / Reserved').length;
+
   const menuItems = [
     { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
+    { id: 'rfqs', label: 'Bulk RFQs (Buyer)', icon: Layers, badge: pendingRfqsCount },
     { id: 'approvals', label: 'Seller Approvals', icon: UserCheck, badge: pendingSellers.length },
     { id: 'categories', label: 'Manage Categories', icon: FolderKanban },
     { id: 'products', label: 'All Products', icon: Package },
@@ -428,6 +438,100 @@ export default function AdminDashboard({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {activeSection === 'rfqs' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 animate-fade-up">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">
+              Buyer Bulk RFQs &amp; Collective Distribution ({rfqs.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              Confirm any buyer bulk requirement to automatically split and send seller-specific sub-orders with the same delivery location &amp; deadline.
+            </p>
+          </div>
+
+          {rfqs.length === 0 ? (
+            <p className="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl">
+              No buyer Bulk RFQs submitted yet.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {rfqs.map((r) => {
+                const rfqOffers = offers.filter((o) => o.rfqId === r.id);
+                const matches = matchSuppliersForRfq(r, products, sellers);
+                const linkedMain = mainOrders.find((m) => m.rfqId === r.id);
+                const linkedSubs = linkedMain
+                  ? subOrders.filter((s) => s.mainOrderId === linkedMain.id)
+                  : [];
+                const isConfirmed =
+                  r.status === 'Confirmed & Sent to Sellers' || r.status === 'Confirmed / Reserved';
+
+                return (
+                  <div key={r.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-[#1B4332]">{r.id} · {r.title}</span>
+                          <span
+                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                              isConfirmed
+                                ? 'bg-[#E8F3EC] text-[#1B4332]'
+                                : 'bg-[#FEF3C7] text-[#92400E]'
+                            }`}
+                          >
+                            {r.status}
+                          </span>
+                        </div>
+                        <div className="text-slate-600">
+                          Buyer: <strong>{r.buyerName}</strong> · Requested: <strong>{r.quantity} {r.unit}s</strong> · Target: <strong>{formatINR(r.targetPrice)}/{r.unit}</strong>
+                        </div>
+                        <div className="text-slate-600">
+                          Shared Delivery: <strong>{r.deliveryLocation}</strong> · Deadline: <strong>{r.deadline}</strong>
+                        </div>
+                      </div>
+
+                      {!isConfirmed && onAdminConfirmRfq && (
+                        <button
+                          onClick={() => onAdminConfirmRfq(r)}
+                          className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          Confirm &amp; Send to {rfqOffers.length || matches.length} Seller(s)
+                        </button>
+                      )}
+                    </div>
+
+                    {linkedSubs.length > 0 ? (
+                      <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                        <div className="font-bold text-[#1B4332]">
+                          Sent to {linkedSubs.length} Seller(s) · Main Order {linkedMain.id} (Same Delivery: {r.deliveryLocation})
+                        </div>
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                          {linkedSubs.map((sub) => (
+                            <div key={sub.id} className="bg-white border border-slate-200 rounded-lg p-2.5 flex justify-between">
+                              <div>
+                                <div className="font-bold text-slate-800">{sub.sellerName}</div>
+                                <div className="text-[11px] text-slate-500">
+                                  {sub.qty} {sub.unit}s @ {formatINR(sub.ratePerUnit)} · {sub.status}
+                                </div>
+                              </div>
+                              <span className="font-extrabold text-[#1B4332]">{formatINR(sub.lineTotal)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-500">
+                        Matched Sellers: {matches.length} ({matches.map((m) => m.seller.shopName).join(', ') || 'None'})
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

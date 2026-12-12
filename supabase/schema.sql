@@ -125,6 +125,8 @@ create table if not exists sub_orders (
   status text
 );
 
+alter table sub_orders add column if not exists "deliveryLocation" text;
+
 create table if not exists orders (
   id text primary key,
   "buyerName" text,
