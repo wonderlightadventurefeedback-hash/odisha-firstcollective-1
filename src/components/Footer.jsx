@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Globe, Instagram, Mail, Phone, MapPin, Check } from 'lucide-react';
+import { Globe, Share2, Mail, Phone, MapPin, Check } from 'lucide-react';
 
 function HeritageSkyline() {
   return (
@@ -294,7 +294,7 @@ export default function Footer({
             <div className="flex items-center gap-2.5 pt-1.5">
               {[
                 { label: 'Website', Icon: Globe },
-                { label: 'Instagram', Icon: Instagram },
+                { label: 'Share', Icon: Share2 },
                 { label: 'Email', Icon: Mail },
               ].map(({ label, Icon }) => (
                 <button
