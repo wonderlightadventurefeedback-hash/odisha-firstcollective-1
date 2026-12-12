@@ -40,20 +40,26 @@ export async function fetchTable(table) {
 }
 
 export async function upsertRow(table, row) {
-  if (!supabase) return;
+  if (!supabase) return { error: null };
   try {
-    await supabase.from(table).upsert(row, { onConflict: 'id' });
-  } catch {
-    // Graceful fallback to localStorage if table not yet created
+    const { error } = await supabase.from(table).upsert(row, { onConflict: 'id' });
+    if (error) console.error(`[Supabase upsert ${table}]`, error.message);
+    return { error };
+  } catch (err) {
+    console.error(`[Supabase upsert ${table}]`, err.message);
+    return { error: err };
   }
 }
 
 export async function upsertRows(table, rows) {
-  if (!supabase || !rows || rows.length === 0) return;
+  if (!supabase || !rows || rows.length === 0) return { error: null };
   try {
-    await supabase.from(table).upsert(rows, { onConflict: 'id' });
-  } catch {
-    // Graceful fallback
+    const { error } = await supabase.from(table).upsert(rows, { onConflict: 'id' });
+    if (error) console.error(`[Supabase upsertRows ${table}]`, error.message);
+    return { error };
+  } catch (err) {
+    console.error(`[Supabase upsertRows ${table}]`, err.message);
+    return { error: err };
   }
 }
 

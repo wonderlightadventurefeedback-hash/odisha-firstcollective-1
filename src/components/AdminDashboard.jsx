@@ -448,16 +448,16 @@ export default function AdminDashboard({
         <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 animate-fade-up">
           <div>
             <h2 className="text-lg font-bold text-slate-900">
-              Buyer Bulk RFQs &amp; Collective Distribution ({rfqs.length})
+              Buyer Bulk RFQs &amp; Collective Distribution ({rfqs.length + mainOrders.filter((m) => !rfqs.some((r) => r.id === m.rfqId)).length})
             </h2>
             <p className="text-xs text-slate-500">
-              Confirm any buyer bulk requirement to automatically split and send seller-specific sub-orders with the same delivery location &amp; deadline.
+              Review buyer bulk orders, approve them, and transfer separate seller sub-orders with the same delivery location &amp; deadline.
             </p>
           </div>
 
-          {rfqs.length === 0 ? (
+          {rfqs.length === 0 && mainOrders.length === 0 ? (
             <p className="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl">
-              No buyer Bulk RFQs submitted yet.
+              No buyer Bulk RFQs or Bulk Orders submitted yet. Create one in Procurement RFQ on the main website.
             </p>
           ) : (
             <div className="space-y-4">
@@ -552,6 +552,45 @@ export default function AdminDashboard({
                   </div>
                 );
               })}
+
+              {/* Also display existing Main Orders whose RFQ row wasn't saved earlier */}
+              {mainOrders
+                .filter((m) => !rfqs.some((r) => r.id === m.rfqId))
+                .map((mo) => {
+                  const linkedSubs = subOrders.filter((s) => s.mainOrderId === mo.id);
+                  return (
+                    <div key={mo.id} className="p-4 rounded-2xl bg-[#EFFAF3] border border-[#CBE2D3] space-y-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-bold text-sm text-[#1B4332]">
+                            {mo.id} ({mo.rfqId}) · {mo.title}
+                          </span>
+                          <div className="text-slate-600">
+                            Buyer: <strong>{mo.buyerName}</strong> · Confirmed: <strong>{mo.confirmedQty} {mo.unit}s</strong> · Total: <strong>{formatINR(mo.totalValue)}</strong>
+                          </div>
+                        </div>
+                        <span className="bg-[#1B4332] text-white font-bold px-3 py-1 rounded-full text-[10px]">
+                          {mo.status}
+                        </span>
+                      </div>
+                      {linkedSubs.length > 0 && (
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2 border-t border-[#CBE2D3]">
+                          {linkedSubs.map((sub) => (
+                            <div key={sub.id} className="bg-white border border-slate-200 rounded-lg p-2.5 flex justify-between">
+                              <div>
+                                <div className="font-bold text-slate-800">{sub.sellerName}</div>
+                                <div className="text-[11px] text-slate-500">
+                                  {sub.qty} {sub.unit}s @ {formatINR(sub.ratePerUnit)} · {sub.status}
+                                </div>
+                              </div>
+                              <span className="font-extrabold text-[#1B4332]">{formatINR(sub.lineTotal)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           )}
         </div>
