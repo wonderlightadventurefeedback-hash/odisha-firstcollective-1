@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  MessageSquare,
   X,
   Send,
   Mic,
@@ -15,6 +14,87 @@ import {
 import { formatINR } from '../utils/pricing';
 
 const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
+
+const BOT_I18N = {
+  en: {
+    speechCode: 'en-IN',
+    label: 'EN',
+    subtitle: 'Products · Orders · Bulk RFQ (Voice & Chat)',
+    welcome:
+      'Namaste! I am the GRAMSETU AI Assistant. Ask me about products, wholesale bulk prices, order status, or arranging a bulk order — by text or voice.',
+    placeholder: 'Ask about products, bulk orders...',
+    listening: 'Listening (English)...',
+    thinking: 'GRAMSETU AI is thinking...',
+    chips: [
+      'Bamboo products price',
+      'Arrange bulk order',
+      'Check my orders',
+      'Handloom sarees',
+    ],
+    noOrders:
+      'You have not placed any retail or bulk orders yet. Browse our catalog or open the Procurement RFQ Desk to arrange a bulk order!',
+    bulkHelp: (count) =>
+      `We support collective bulk orders across ${count} listed products! Tell me the product name and quantity (e.g., "50 Sambalpuri sarees"), and I can calculate the bulk price and open the Bulk RFQ Desk for you.`,
+    defaultHelp:
+      'I can help you find products, calculate retail & wholesale bulk prices, check your order status, or arrange a bulk RFQ. Try asking: "Price for bamboo basket" or "Arrange bulk order for 50 sarees".',
+    addPrefix: 'Add',
+    openRfq: 'Open Bulk RFQ Desk',
+    noSpeechSupport: 'Voice recognition is not supported in this browser. Please type your question.',
+    geminiLangRule: 'Reply strictly in clear English.',
+  },
+  hi: {
+    speechCode: 'hi-IN',
+    label: 'हिं',
+    subtitle: 'उत्पाद · ऑर्डर · थोक RFQ (वॉइस और चैट)',
+    welcome:
+      'नमस्ते! मैं GRAMSETU AI सहायक हूँ। आप मुझसे उत्पादों, थोक कीमतों, ऑर्डर की स्थिति या थोक ऑर्डर (Bulk Order) के बारे में लिखकर या बोलकर पूछ सकते हैं।',
+    placeholder: 'उत्पाद या थोक ऑर्डर के बारे में पूछें...',
+    listening: 'सुन रहा हूँ (हिन्दी)...',
+    thinking: 'GRAMSETU AI उत्तर तैयार कर रहा है...',
+    chips: [
+      'बांस के उत्पाद की कीमत',
+      'थोक ऑर्डर बुक करें',
+      'मेरे ऑर्डर दिखाएं',
+      'संबलपुरी साड़ी',
+    ],
+    noOrders:
+      'आपने अभी तक कोई रिटेल या थोक ऑर्डर नहीं किया है। थोक ऑर्डर के लिए Bulk RFQ डेस्क खोलें!',
+    bulkHelp: (count) =>
+      `हमारे पास ${count} उत्पादों पर सामूहिक थोक ऑर्डर उपलब्ध हैं! उत्पाद का नाम और मात्रा बताएं (जैसे: "50 संबलपुरी साड़ी"), मैं थोक कीमत बताकर RFQ डेस्क खोल दूँगा।`,
+    defaultHelp:
+      'मैं उत्पाद खोजने, रिटेल व थोक कीमत बताने, ऑर्डर स्थिति देखने और थोक ऑर्डर की व्यवस्था करने में मदद कर सकता हूँ।',
+    addPrefix: 'जोड़ें',
+    openRfq: 'थोक RFQ डेस्क खोलें',
+    noSpeechSupport: 'इस ब्राउज़र में वॉइस पहचान उपलब्ध नहीं है। कृपया टाइप करके पूछें।',
+    geminiLangRule: 'Reply strictly in Hindi (Devanagari script).',
+  },
+  or: {
+    speechCode: 'or-IN',
+    label: 'ଓଡ଼ିଆ',
+    subtitle: 'ଉତ୍ପାଦ · ଅର୍ଡର · ପାଇକାରୀ RFQ (ଭଏସ୍ ଓ ଚାଟ୍)',
+    welcome:
+      'ନମସ୍କାର! ମୁଁ GRAMSETU AI ସହାୟକ। ଆପଣ ଉତ୍ପାଦ, ପାଇକାରୀ ଦର, ଅର୍ଡର ସ୍ଥିତି କିମ୍ବା ବଲ୍କ ଅର୍ଡର ବିଷୟରେ ଲେଖି କିମ୍ବା କହି ପଚାରିପାରିବେ।',
+    placeholder: 'ଉତ୍ପାଦ କିମ୍ବା ବଲ୍କ ଅର୍ଡର ବିଷୟରେ ପଚାରନ୍ତୁ...',
+    listening: 'ଶୁଣୁଛି (ଓଡ଼ିଆ)...',
+    thinking: 'GRAMSETU AI ଉତ୍ତର ପ୍ରସ୍ତୁତ କରୁଛି...',
+    chips: [
+      'ବାଉଁଶ ଉତ୍ପାଦର ଦର',
+      'ବଲ୍କ ଅର୍ଡର କରନ୍ତୁ',
+      'ମୋର ଅର୍ଡର ଦେଖାନ୍ତୁ',
+      'ସମ୍ବଲପୁରୀ ଶାଢ଼ୀ',
+    ],
+    noOrders:
+      'ଆପଣ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ରିଟେଲ୍ କିମ୍ବା ବଲ୍କ ଅର୍ଡର କରିନାହାଁନ୍ତି। ବଲ୍କ ଅର୍ଡର ପାଇଁ Bulk RFQ ଡେସ୍କ ଖୋଲନ୍ତୁ!',
+    bulkHelp: (count) =>
+      `ଆମ ପାଖରେ ${count}ଟି ଉତ୍ପାଦରେ ସାମୂହିକ ବଲ୍କ ଅର୍ଡର ଉପଲବ୍ଧ! ଉତ୍ପାଦର ନାମ ଓ ପରିମାଣ କୁହନ୍ତୁ (ଯେପରି: "50 ସମ୍ବଲପୁରୀ ଶାଢ଼ୀ"), ମୁଁ ପାଇକାରୀ ଦର କହି RFQ ଡେସ୍କ ଖୋଲିଦେବି।`,
+    defaultHelp:
+      'ମୁଁ ଉତ୍ପାଦ ଖୋଜିବା, ରିଟେଲ୍ ଓ ପାଇକାରୀ ଦର କହିବା, ଅର୍ଡର ସ୍ଥିତି ଦେଖିବା ଏବଂ ବଲ୍କ ଅର୍ଡର କରିବାରେ ସାହାଯ୍ୟ କରିପାରିବି।',
+    addPrefix: 'ଯୋଡ଼ନ୍ତୁ',
+    openRfq: 'ବଲ୍କ RFQ ଡେସ୍କ ଖୋଲନ୍ତୁ',
+    noSpeechSupport: 'ଏହି ବ୍ରାଉଜରରେ ଭଏସ୍ ସପୋର୍ଟ ନାହିଁ। ଦୟାକରି ଟାଇପ୍ କରି ପଚାରନ୍ତୁ।',
+    geminiLangRule: 'Reply strictly in Odia (ଓଡ଼ିଆ script).',
+  },
+};
 
 function buildSanitizedContext({ products, categories, orders, rfqs }) {
   const catMap = Object.fromEntries(categories.map((c) => [c.id, c.name]));
@@ -55,16 +135,19 @@ function buildSanitizedContext({ products, categories, orders, rfqs }) {
   return { catalog, buyerOrders, bulkRfqs };
 }
 
-function smartFallbackReply(query, { catalog, buyerOrders, bulkRfqs }) {
+function smartFallbackReply(query, { catalog, buyerOrders, bulkRfqs }, botLang) {
+  const L = BOT_I18N[botLang] || BOT_I18N.en;
   const q = query.toLowerCase();
 
-  if (q.includes('order') && !q.includes('bulk') && !q.includes('arrange')) {
+  if (
+    (q.includes('order') || q.includes('ऑर्डर') || q.includes('ଅର୍ଡର')) &&
+    !q.includes('bulk') &&
+    !q.includes('arrange') &&
+    !q.includes('थोक') &&
+    !q.includes('ବଲ୍କ')
+  ) {
     if (buyerOrders.length === 0 && bulkRfqs.length === 0) {
-      return {
-        text: 'You have not placed any retail or bulk orders yet. Browse our catalog or open the Procurement RFQ Desk to arrange a bulk order!',
-        matchedProducts: [],
-        suggestRfq: true,
-      };
+      return { text: L.noOrders, matchedProducts: [], suggestRfq: true };
     }
     const orderLines = buyerOrders
       .slice(0, 3)
@@ -75,7 +158,7 @@ function smartFallbackReply(query, { catalog, buyerOrders, bulkRfqs }) {
       .map((r) => `• ${r.id}: ${r.title} (${r.quantity} ${r.unit}s) — ${r.status}`)
       .join('\n');
     return {
-      text: `Here is your latest order summary:\n${orderLines ? `Retail Orders:\n${orderLines}\n` : ''}${rfqLines ? `Bulk Orders / RFQs:\n${rfqLines}` : ''}`,
+      text: `${orderLines ? `${orderLines}\n` : ''}${rfqLines || ''}`.trim(),
       matchedProducts: [],
       suggestRfq: true,
     };
@@ -92,26 +175,34 @@ function smartFallbackReply(query, { catalog, buyerOrders, bulkRfqs }) {
     const lines = top
       .map(
         (p) =>
-          `• ${p.title} (${p.category}): Retail ${formatINR(p.retailPrice)}/${p.unit} | Wholesale ${formatINR(p.wholesalePrice)}/${p.unit} (Min ${p.minWholesaleQty} ${p.unit}s) · Ready Stock: ${p.readyStock}`
+          `• ${p.title}: ${formatINR(p.retailPrice)}/${p.unit} | Wholesale ${formatINR(p.wholesalePrice)}/${p.unit} (Min ${p.minWholesaleQty}) · Stock: ${p.readyStock}`
       )
       .join('\n');
     return {
-      text: `Here are the matching products from GRAMSETU:\n${lines}\n\nWant me to help add one to your cart or arrange a bulk RFQ?`,
+      text: lines,
       matchedProducts: top,
-      suggestRfq: q.includes('bulk') || q.includes('wholesale') || q.includes('arrange'),
+      suggestRfq:
+        q.includes('bulk') || q.includes('wholesale') || q.includes('थोक') || q.includes('ବଲ୍କ'),
     };
   }
 
-  if (q.includes('bulk') || q.includes('wholesale') || q.includes('rfq') || q.includes('arrange')) {
+  if (
+    q.includes('bulk') ||
+    q.includes('wholesale') ||
+    q.includes('rfq') ||
+    q.includes('arrange') ||
+    q.includes('थोक') ||
+    q.includes('ବଲ୍କ')
+  ) {
     return {
-      text: `We support collective bulk orders across ${catalog.length} listed products! Tell me the product name and quantity (e.g., "50 Sambalpuri sarees" or "200 bamboo baskets"), and I can calculate the bulk price and open the Bulk RFQ Desk for you.`,
+      text: L.bulkHelp(catalog.length),
       matchedProducts: catalog.slice(0, 2),
       suggestRfq: true,
     };
   }
 
   return {
-    text: `I can help you find products, calculate retail & wholesale bulk prices, check your order status, or arrange a bulk RFQ. Try asking: "Price for bamboo basket" or "Arrange bulk order for 50 sarees".`,
+    text: L.defaultHelp,
     matchedProducts: catalog.slice(0, 2),
     suggestRfq: false,
   };
@@ -127,6 +218,7 @@ export default function BuyerChatbot({
   onOpenBulkDesk,
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [botLang, setBotLang] = useState(lang === 'hi' || lang === 'or' ? lang : 'en');
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
@@ -135,7 +227,7 @@ export default function BuyerChatbot({
     {
       id: 'welcome',
       role: 'bot',
-      text: 'Namaste! I am the GRAMSETU AI Assistant. Ask me about products, wholesale bulk prices, order status, or arranging a bulk order — by text or voice.',
+      text: (BOT_I18N[lang] || BOT_I18N.en).welcome,
       matchedProducts: [],
       suggestRfq: false,
     },
@@ -145,18 +237,55 @@ export default function BuyerChatbot({
   const recognitionRef = useRef(null);
 
   useEffect(() => {
+    const normalized = lang === 'hi' || lang === 'or' ? lang : 'en';
+    setBotLang(normalized);
+  }, [lang]);
+
+  useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isOpen]);
 
-  const speakText = (text) => {
+  const L = BOT_I18N[botLang] || BOT_I18N.en;
+
+  const switchBotLang = (nextLang) => {
+    setBotLang(nextLang);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+    }
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `lang-${Date.now()}`,
+        role: 'bot',
+        text: BOT_I18N[nextLang].welcome,
+        matchedProducts: [],
+        suggestRfq: false,
+      },
+    ]);
+  };
+
+  const speakText = (text, targetLang = botLang) => {
     if (!voiceReply || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text.replace(/[*•#]/g, ''));
-      utter.lang = lang === 'hi' ? 'hi-IN' : lang === 'or' ? 'or-IN' : 'en-IN';
-      utter.rate = 1.02;
+      const code = (BOT_I18N[targetLang] || BOT_I18N.en).speechCode;
+      utter.lang = code;
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const exactVoice = voices.find((v) => v.lang?.toLowerCase() === code.toLowerCase());
+      const prefixVoice = voices.find((v) =>
+        v.lang?.toLowerCase().startsWith(code.slice(0, 2).toLowerCase())
+      );
+      if (exactVoice || prefixVoice) {
+        utter.voice = exactVoice || prefixVoice;
+      }
+      utter.rate = 0.98;
       window.speechSynthesis.speak(utter);
     } catch {
       // ignore TTS errors
@@ -173,7 +302,7 @@ export default function BuyerChatbot({
     setLoading(true);
 
     const ctx = buildSanitizedContext({ products, categories, orders, rfqs });
-    const fallback = smartFallbackReply(query, ctx);
+    const fallback = smartFallbackReply(query, ctx, botLang);
 
     let replyText = fallback.text;
     let matchedProducts = fallback.matchedProducts;
@@ -181,12 +310,12 @@ export default function BuyerChatbot({
 
     if (GEMINI_KEY) {
       try {
-        const systemPrompt = `You are GRAMSETU AI, a helpful public buyer assistant for a rural products B2C & B2B marketplace.
+        const systemPrompt = `You are GRAMSETU AI, a helpful public buyer voice & chat assistant for a rural products B2C & B2B marketplace.
 STRICT RULES:
 1. ONLY discuss products, retail/wholesale prices, stock/future capacity, buyer orders, and arranging bulk orders (RFQs).
-2. NEVER mention, reveal, or invent ANY seller details (NO seller names, NO shop names, NO artisan names, NO phone numbers, NO emails, NO seller IDs, NO village addresses of sellers). If asked about a seller, politely say seller identities are kept private and offer product/order/bulk arrangement help instead.
-3. Keep replies concise, friendly, and practical (under 110 words). Use ₹ for Indian Rupees.
-4. Language preference: ${lang === 'hi' ? 'Hindi (or Hinglish)' : lang === 'or' ? 'Odia (or simple English)' : 'English'}.
+2. NEVER mention, reveal, or invent ANY seller details (NO seller names, NO shop names, NO artisan names, NO phone numbers, NO emails, NO seller IDs, NO village addresses of sellers). If asked about a seller, politely say seller identities are private and offer product/order/bulk arrangement help instead.
+3. Keep replies concise, friendly, and voice-friendly (under 100 words). Use ₹ for Indian Rupees.
+4. ${L.geminiLangRule}
 
 LIVE WEBSITE DATA (NO SELLER DETAILS):
 ${JSON.stringify(ctx)}`;
@@ -225,7 +354,7 @@ ${JSON.stringify(ctx)}`;
     };
     setMessages((prev) => [...prev, botMsg]);
     setLoading(false);
-    speakText(replyText);
+    speakText(replyText, botLang);
   };
 
   const toggleVoiceInput = () => {
@@ -237,7 +366,7 @@ ${JSON.stringify(ctx)}`;
         {
           id: `err-${Date.now()}`,
           role: 'bot',
-          text: 'Voice recognition is not supported in this browser. Please type your question.',
+          text: L.noSpeechSupport,
           matchedProducts: [],
         },
       ]);
@@ -251,7 +380,7 @@ ${JSON.stringify(ctx)}`;
     }
 
     const rec = new SpeechRec();
-    rec.lang = lang === 'hi' ? 'hi-IN' : lang === 'or' ? 'or-IN' : 'en-IN';
+    rec.lang = L.speechCode;
     rec.interimResults = false;
     rec.maxAlternatives = 1;
 
@@ -283,60 +412,73 @@ ${JSON.stringify(ctx)}`;
           </span>
           <div className="text-left leading-tight">
             <div className="text-xs font-extrabold">GRAMSETU AI</div>
-            <div className="text-[10px] text-[#A7F3D0]">Voice &amp; Chat Help</div>
+            <div className="text-[10px] text-[#A7F3D0]">EN · हिं · ଓଡ଼ିଆ Voice</div>
           </div>
         </button>
       )}
 
       {/* Chat & Voice Window */}
       {isOpen && (
-        <div className="fixed bottom-5 right-5 z-50 w-[92vw] max-w-sm bg-white border border-[#DCD6C8] rounded-3xl shadow-[0_24px_60px_-12px_rgba(27,67,50,0.45)] overflow-hidden flex flex-col max-h-[78vh] animate-fade-up">
+        <div className="fixed bottom-5 right-5 z-50 w-[92vw] max-w-sm bg-white border border-[#DCD6C8] rounded-3xl shadow-[0_24px_60px_-12px_rgba(27,67,50,0.45)] overflow-hidden flex flex-col max-h-[80vh] animate-fade-up">
           {/* Header */}
-          <div className="bg-[#1B4332] text-white px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <img
-                src="/logo.jpg"
-                alt="GRAMSETU"
-                className="w-8 h-8 rounded-full object-cover bg-white border border-[#A7F3D0]"
-              />
-              <div>
-                <div className="text-xs font-extrabold leading-tight">GRAMSETU AI Assistant</div>
-                <div className="text-[10px] text-[#A7F3D0]">
-                  Products · Orders · Bulk RFQ (Voice &amp; Chat)
+          <div className="bg-[#1B4332] text-white px-4 py-3 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/logo.jpg"
+                  alt="GRAMSETU"
+                  className="w-8 h-8 rounded-full object-cover bg-white border border-[#A7F3D0]"
+                />
+                <div>
+                  <div className="text-xs font-extrabold leading-tight">GRAMSETU AI Assistant</div>
+                  <div className="text-[10px] text-[#A7F3D0]">{L.subtitle}</div>
                 </div>
               </div>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => {
+                    setVoiceReply((v) => !v);
+                    if (voiceReply && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                      window.speechSynthesis.cancel();
+                    }
+                  }}
+                  title={voiceReply ? 'Mute Voice Replies' : 'Enable Voice Replies'}
+                  className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
+                >
+                  {voiceReply ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-white/60" />}
+                </button>
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
+                  title="Close Chat"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => {
-                  setVoiceReply((v) => !v);
-                  if (voiceReply && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                  }
-                }}
-                title={voiceReply ? 'Mute Voice Replies' : 'Enable Voice Replies'}
-                className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
-              >
-                {voiceReply ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-white/60" />}
-              </button>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
-                title="Close Chat"
-              >
-                <X className="w-4 h-4" />
-              </button>
+
+            {/* Multilingual Voice Switcher: English / Hindi / Odia */}
+            <div className="grid grid-cols-3 gap-1 bg-white/10 p-1 rounded-xl text-[11px] font-bold">
+              {['en', 'hi', 'or'].map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => switchBotLang(code)}
+                  className={`py-1 rounded-lg transition-all cursor-pointer ${
+                    botLang === code
+                      ? 'bg-[#A7F3D0] text-[#0F241B] shadow-xs'
+                      : 'text-white/80 hover:text-white'
+                  }`}
+                >
+                  {code === 'en' ? 'English' : code === 'hi' ? 'हिन्दी' : 'ଓଡ଼ିଆ'}
+                </button>
+              ))}
             </div>
           </div>
 
           {/* Quick Prompt Chips */}
           <div className="px-3 py-2 bg-[#FAF9F5] border-b border-[#EAE5DA] flex gap-1.5 overflow-x-auto text-[11px]">
-            {[
-              'Bamboo products price',
-              'Arrange bulk order',
-              'Check my orders',
-              'Handloom sarees',
-            ].map((chip) => (
+            {L.chips.map((chip) => (
               <button
                 key={chip}
                 onClick={() => handleSend(chip)}
@@ -376,7 +518,7 @@ ${JSON.stringify(ctx)}`;
                           onClick={() => onQuickAdd(fullProd, 1)}
                           className="inline-flex items-center gap-1 bg-[#E8F3EC] hover:bg-[#D1FAE5] text-[#1B4332] font-bold px-2.5 py-1 rounded-full text-[10px] cursor-pointer"
                         >
-                          <ShoppingCart className="w-3 h-3" /> Add {mp.title.slice(0, 18)}
+                          <ShoppingCart className="w-3 h-3" /> {L.addPrefix} {mp.title.slice(0, 18)}
                         </button>
                       );
                     })}
@@ -388,7 +530,7 @@ ${JSON.stringify(ctx)}`;
                         }}
                         className="inline-flex items-center gap-1 bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] font-bold px-2.5 py-1 rounded-full text-[10px] cursor-pointer"
                       >
-                        <PackageCheck className="w-3 h-3" /> Open Bulk RFQ Desk
+                        <PackageCheck className="w-3 h-3" /> {L.openRfq}
                       </button>
                     )}
                   </div>
@@ -398,7 +540,7 @@ ${JSON.stringify(ctx)}`;
             {loading && (
               <div className="flex items-center gap-2 text-[11px] text-[#5C6B63]">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1B4332]" />
-                GRAMSETU AI is thinking...
+                {L.thinking}
               </div>
             )}
           </div>
@@ -426,7 +568,7 @@ ${JSON.stringify(ctx)}`;
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={listening ? 'Listening...' : 'Ask about products, bulk orders...'}
+              placeholder={listening ? L.listening : L.placeholder}
               className="flex-1 bg-[#F4F5F7] rounded-full px-3.5 py-2 text-xs outline-none focus:ring-1 focus:ring-[#1B4332]"
             />
             <button
