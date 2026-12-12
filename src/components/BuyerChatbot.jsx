@@ -469,19 +469,20 @@ ${JSON.stringify(ctx)}`;
 
   return (
     <>
-      {/* Floating Chat & Voice Launcher */}
+      {/* Floating Single Circular Logo Launcher */}
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-5 right-5 z-40 bg-[#1B4332] hover:bg-[#143326] text-white px-4 py-3 rounded-full shadow-[0_14px_34px_-6px_rgba(27,67,50,0.55)] border border-[#A7F3D0]/40 flex items-center gap-2.5 cursor-pointer btn-hover"
+          aria-label="Open GRAMSETU AI Voice & Chat Assistant"
+          title="GRAMSETU AI Voice & Chat"
+          className="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-white p-1 shadow-[0_12px_30px_-6px_rgba(27,67,50,0.55)] border-2 border-[#1B4332] hover:border-[#D97706] flex items-center justify-center cursor-pointer btn-hover transition-all"
         >
-          <span className="w-7 h-7 rounded-full bg-[#D97706] text-white flex items-center justify-center">
-            <Sparkles className="w-4 h-4" />
-          </span>
-          <div className="text-left leading-tight">
-            <div className="text-xs font-extrabold">GRAMSETU AI</div>
-            <div className="text-[10px] text-[#A7F3D0]">EN · हिं · ଓଡ଼ିଆ Voice</div>
-          </div>
+          <img
+            src="/logo.jpg"
+            alt="GRAMSETU AI"
+            className="w-full h-full rounded-full object-cover"
+          />
+          <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#16A34A] border-2 border-white" />
         </button>
       )}
 
