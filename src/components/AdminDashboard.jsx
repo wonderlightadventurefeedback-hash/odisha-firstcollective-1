@@ -16,6 +16,7 @@ import {
   History,
   Pencil,
   Trash2,
+  Sliders,
 } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 import { RevenueChart, RegionDonutChart, MiniCalendar } from './DashboardWidgets';
@@ -31,7 +32,12 @@ export default function AdminDashboard({
   enquiries,
   auditLogs = [],
   dbStatus,
+  heroOverlayOpacity = 35,
+  setHeroOverlayOpacity,
+  heroImageUrl = '',
+  setHeroImageUrl,
   onApproveSeller,
+  onUpdateSellerStatus,
   onCancelSellerApproval,
   onRejectSeller,
   onAddCategory,
@@ -53,6 +59,8 @@ export default function AdminDashboard({
   const [editingCategory, setEditingCategory] = useState(null);
   const [catName, setCatName] = useState('');
   const [catSub, setCatSub] = useState('');
+  const [sellerCatFilter, setSellerCatFilter] = useState('All');
+  const [rejectReasons, setRejectReasons] = useState({});
 
   const pendingSellers = sellers.filter((s) => s.status === 'pending');
   const approvedSellers = sellers.filter((s) => s.status === 'approved');
@@ -69,6 +77,7 @@ export default function AdminDashboard({
     { id: 'products', label: 'All Products', icon: Package },
     { id: 'orders', label: 'Orders & Shipments', icon: ShoppingBag },
     { id: 'enquiries', label: 'Wholesale Enquiries', icon: MessageSquare },
+    { id: 'settings', label: 'Hero & Site Settings', icon: Sliders },
     { id: 'audit', label: 'Audit Logs', icon: History, badge: auditLogs.length },
   ];
 
@@ -417,45 +426,130 @@ export default function AdminDashboard({
       )}
 
       {activeSection === 'approvals' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900">Seller Registration Approvals</h2>
-            <span className="text-xs font-bold bg-[#FEF3C7] text-[#92400E] px-3 py-1 rounded-full">
-              {pendingSellers.length} Pending
-            </span>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 animate-fade-up">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Seller Verification & Approvals</h2>
+              <p className="text-xs text-slate-500">
+                Review Weaver, Farmer, Artisan & SHG Mahila applications
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {['All', 'Weaver', 'Farmer', 'Artisan', 'SHG Mahila'].map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSellerCatFilter(cat)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer ${
+                    sellerCatFilter === cat
+                      ? 'bg-[#1B4332] text-white'
+                      : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {pendingSellers.length === 0 ? (
+          {sellers
+            .filter((s) => s.status !== 'approved')
+            .filter((s) => sellerCatFilter === 'All' || s.sellerCategory === sellerCatFilter)
+            .length === 0 ? (
             <p className="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl">
-              No pending seller applications right now.
+              No pending or review seller applications in this category.
             </p>
           ) : (
             <div className="space-y-3">
-              {pendingSellers.map((s) => (
-                <div key={s.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="font-bold text-sm text-slate-900">{s.shopName}</div>
-                    <div className="text-xs text-slate-500">
-                      {s.name} · {s.village}, {s.district}, {s.state}
+              {sellers
+                .filter((s) => s.status !== 'approved')
+                .filter((s) => sellerCatFilter === 'All' || s.sellerCategory === sellerCatFilter)
+                .map((s) => (
+                  <div key={s.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-slate-900">{s.shopName}</span>
+                          {s.sellerCategory && (
+                            <span className="bg-[#E8F3EC] text-[#1B4332] px-2 py-0.5 rounded-full text-[10px] font-bold">
+                              {s.sellerCategory}
+                            </span>
+                          )}
+                          <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase">
+                            {s.status}
+                          </span>
+                        </div>
+                        <div className="text-slate-600">
+                          {s.name} {s.mobile ? `· ${s.mobile}` : ''} {s.email ? `· ${s.email}` : ''}
+                        </div>
+                        <div className="text-slate-500">
+                          {s.village}{s.block ? `, ${s.block}` : ''}, {s.district}, {s.state}
+                        </div>
+                        {s.primaryType && (
+                          <div className="text-slate-700">
+                            <strong>Details:</strong> {s.primaryType} · {s.productsList} ({s.experienceOrArea})
+                          </div>
+                        )}
+                        <p className="text-slate-600">{s.story}</p>
+                        {s.rejectionReason && (
+                          <p className="text-red-700 font-semibold">
+                            Reason: {s.rejectionReason}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          onClick={() => onApproveSeller(s.id)}
+                          className="bg-[#1B4332] text-white font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer"
+                        >
+                          <Check className="w-3.5 h-3.5" /> Approve
+                        </button>
+                        {onUpdateSellerStatus && (
+                          <>
+                            <button
+                              onClick={() => onUpdateSellerStatus(s.id, 'under_review')}
+                              className="bg-blue-50 text-blue-700 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer"
+                            >
+                              Under Review
+                            </button>
+                            <button
+                              onClick={() => onUpdateSellerStatus(s.id, 'more_info_required')}
+                              className="bg-amber-50 text-amber-800 font-bold px-2.5 py-1.5 rounded-lg cursor-pointer"
+                            >
+                              Request Info
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-600 mt-1">{s.story}</p>
+
+                    {/* Reject with mandatory reason */}
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
+                      <input
+                        value={rejectReasons[s.id] || ''}
+                        onChange={(e) =>
+                          setRejectReasons((r) => ({ ...r, [s.id]: e.target.value }))
+                        }
+                        placeholder="Mandatory rejection / suspension reason..."
+                        className="flex-1 min-w-[200px] px-3 py-1.5 bg-white border border-slate-200 rounded-lg outline-none"
+                      />
+                      <button
+                        onClick={() => {
+                          const reason = (rejectReasons[s.id] || '').trim();
+                          if (!reason) return alert('Please enter a rejection reason first.');
+                          if (onUpdateSellerStatus) {
+                            onUpdateSellerStatus(s.id, 'rejected', reason);
+                          } else {
+                            onRejectSeller(s.id);
+                          }
+                        }}
+                        className="bg-red-50 hover:bg-red-100 text-red-700 font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" /> Reject with Reason
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => onApproveSeller(s.id)}
-                      className="bg-[#1B4332] text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1 cursor-pointer"
-                    >
-                      <Check className="w-3.5 h-3.5" /> Approve
-                    </button>
-                    <button
-                      onClick={() => onRejectSeller(s.id)}
-                      className="bg-red-50 text-red-700 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" /> Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))}
             </div>
           )}
 
@@ -722,6 +816,51 @@ export default function AdminDashboard({
                 <p className="text-slate-500 italic">“{e.message}”</p>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'settings' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 max-w-2xl animate-fade-up">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Hero Image & Transparency Settings</h2>
+            <p className="text-xs text-slate-500">
+              Control the hero background image and overlay transparency (no green colour overlay)
+            </p>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div>
+              <div className="flex justify-between font-bold text-slate-800 mb-1">
+                <span>Hero Image Dark Overlay Transparency</span>
+                <span className="text-[#1B4332]">{heroOverlayOpacity}%</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={85}
+                value={heroOverlayOpacity}
+                onChange={(e) => setHeroOverlayOpacity && setHeroOverlayOpacity(Number(e.target.value))}
+                className="w-full accent-[#1B4332] cursor-pointer"
+              />
+              <div className="flex justify-between text-[11px] text-slate-400">
+                <span>0% (Pure Image)</span>
+                <span>40% (Balanced)</span>
+                <span>85% (Darker Contrast)</span>
+              </div>
+            </div>
+
+            <div>
+              <label className="font-bold text-slate-800 block mb-1">
+                Custom Hero Background Image URL (Optional)
+              </label>
+              <input
+                value={heroImageUrl}
+                onChange={(e) => setHeroImageUrl && setHeroImageUrl(e.target.value)}
+                placeholder="Leave blank to use default rural handicraft photo"
+                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332]"
+              />
+            </div>
           </div>
         </div>
       )}

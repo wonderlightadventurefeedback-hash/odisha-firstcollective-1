@@ -79,6 +79,8 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedState, setSelectedState] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [heroOverlayOpacity, setHeroOverlayOpacity] = usePersistentState('gs_hero_opacity', 35);
+  const [heroImageUrl, setHeroImageUrl] = usePersistentState('gs_hero_image', '');
 
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [activeMakerPassId, setActiveMakerPassId] = useState(null);
@@ -477,7 +479,7 @@ export default function App() {
     setSellers((prev) =>
       prev.map((s) => {
         if (s.id === sellerId) {
-          const updated = { ...s, status: 'approved' };
+          const updated = { ...s, status: 'approved', rejectionReason: '' };
           upsertRow('sellers', updated);
           return updated;
         }
@@ -486,6 +488,21 @@ export default function App() {
     );
     addAudit('Super Admin', `Approved producer ${sellerId}`);
     showToast('Producer approved & live!');
+  };
+
+  const handleUpdateSellerStatus = (sellerId, status, rejectionReason = '') => {
+    setSellers((prev) =>
+      prev.map((s) => {
+        if (s.id === sellerId) {
+          const updated = { ...s, status, rejectionReason };
+          upsertRow('sellers', updated);
+          return updated;
+        }
+        return s;
+      })
+    );
+    addAudit('Super Admin', `Set seller ${sellerId} status to ${status}`);
+    showToast(`Seller status updated to ${status}`);
   };
 
   const handleCancelSellerApproval = (sellerId) => {
@@ -602,7 +619,12 @@ export default function App() {
           enquiries={enquiries}
           auditLogs={auditLogs}
           dbStatus={dbStatus}
+          heroOverlayOpacity={heroOverlayOpacity}
+          setHeroOverlayOpacity={setHeroOverlayOpacity}
+          heroImageUrl={heroImageUrl}
+          setHeroImageUrl={setHeroImageUrl}
           onApproveSeller={handleApproveSeller}
+          onUpdateSellerStatus={handleUpdateSellerStatus}
           onCancelSellerApproval={handleCancelSellerApproval}
           onRejectSeller={handleRejectSeller}
           onAddCategory={handleAddCategory}
@@ -774,6 +796,8 @@ export default function App() {
             onOpenEnquiry={setEnquiryProduct}
             onOpenMakerPass={setActiveMakerPassId}
             onNavigateRoute={navigateRoute}
+            heroOverlayOpacity={heroOverlayOpacity}
+            heroImageUrl={heroImageUrl}
           />
         )}
 

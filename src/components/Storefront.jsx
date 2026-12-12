@@ -36,6 +36,8 @@ export default function Storefront({
   onQuickAdd,
   onOpenMakerPass,
   onNavigateRoute,
+  heroOverlayOpacity = 35,
+  heroImageUrl = '',
 }) {
   const getSeller = (sellerId) => sellers.find((s) => s.id === sellerId);
 
@@ -59,17 +61,20 @@ export default function Storefront({
 
   return (
     <div className="space-y-12 pb-16">
-      {/* 1. Smooth Classic Handicraft Hero Background Section */}
+      {/* 1. Hero Section — Pure Handicraft Image + Admin-Controlled Transparency */}
       {activeView === 'home' && (
-        <section className="relative bg-[#1B4332] text-white pt-24 pb-24 overflow-hidden">
-          {/* Full-bleed real handicraft & rural product background image */}
+        <section className="relative bg-neutral-900 text-white pt-24 pb-24 overflow-hidden">
+          {/* Full-bleed real handicraft & rural product background image (no green tint) */}
           <img
-            src={REAL_PHOTOS.artisanHero}
+            src={heroImageUrl || REAL_PHOTOS.artisanHero}
             alt="Indian rural handicrafts and handloom background"
             className="absolute inset-0 z-0 w-full h-full object-cover object-center"
           />
-          {/* Smooth classic gradient overlay for crisp text readability */}
-          <div className="absolute inset-0 z-[1] bg-gradient-to-r from-[#122D21]/90 via-[#1B4332]/65 to-[#1B4332]/20" />
+          {/* Admin-controlled transparency overlay */}
+          <div
+            className="absolute inset-0 z-[1] transition-opacity duration-300"
+            style={{ backgroundColor: `rgba(0, 0, 0, ${heroOverlayOpacity / 100})` }}
+          />
 
           <div className="relative max-w-6xl mx-auto px-4 grid md:grid-cols-12 gap-8 items-center z-10">
             <div className="md:col-span-7 space-y-5">
@@ -485,7 +490,17 @@ export default function Storefront({
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 items-center">
+            <select
+              value={selectedState}
+              onChange={(e) => setSelectedState(e.target.value)}
+              className="px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-[#E2DDD2] text-[#1B4332] outline-none cursor-pointer"
+            >
+              <option value="all">All States</option>
+              {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
             <button
               onClick={() => setSelectedCategory('all')}
               className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
