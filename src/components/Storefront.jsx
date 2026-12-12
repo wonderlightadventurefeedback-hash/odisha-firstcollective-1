@@ -17,6 +17,7 @@ import {
 import ProductVisual, { REAL_PHOTOS } from './ProductVisual';
 import { formatINR } from '../utils/pricing';
 import { groupPooledProducts } from '../utils/pooledEngine';
+import FolderGalleryShowcase from './FolderGalleryShowcase';
 
 export default function Storefront({
   t,
@@ -81,7 +82,7 @@ export default function Storefront({
     <div className="space-y-12 pb-16">
       {/* 1. Hero Section — Auto-Scrolling Craft Slideshow (every 2s) + Admin-Controlled Transparency */}
       {activeView === 'home' && (
-        <section className="relative bg-neutral-900 text-white pt-36 pb-36 sm:pt-44 sm:pb-44 overflow-hidden">
+        <section className="relative bg-neutral-900 text-white pt-44 pb-44 sm:pt-56 sm:pb-56 overflow-hidden">
           {/* Full-bleed auto-scrolling craft & SHG background images */}
           {heroSlides.map((src, idx) => (
             <img
@@ -708,6 +709,15 @@ export default function Storefront({
         )}
       </section>
       )}
+
+      {/* 8. Interactive Vertical Folder-Tab Gallery Showcase */}
+      <FolderGalleryShowcase
+        products={products}
+        onExplore={() => {
+          setActiveView('gallery');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
     </div>
   );
 }
