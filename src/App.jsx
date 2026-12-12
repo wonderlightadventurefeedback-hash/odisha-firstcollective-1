@@ -14,6 +14,7 @@ import AdminDashboard from './components/AdminDashboard';
 import SellerRegisterModal from './components/SellerRegisterModal';
 import { AuthModal, AdminLoginGate, CompleteProfileModal } from './components/AuthPages';
 import BuyerChatbot from './components/BuyerChatbot';
+import Footer from './components/Footer';
 import { TRANSLATIONS } from './data/translations';
 import { executeCollectiveReservation, matchSuppliersForRfq } from './utils/collectiveEngine';
 import { executePooledCheckout } from './utils/pooledEngine';
@@ -1163,32 +1164,13 @@ export default function App() {
         )}
       </main>
 
-      <footer className="bg-[#1B4332] text-[#D1FAE5] py-8 px-4 mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs">
-          <div>
-            <div className="font-serif-display text-lg font-bold text-white">
-              GRAMSETU · UTKALOOM
-            </div>
-            <p className="text-[#A7F3D0] mt-0.5">
-              {siteContent.footerTagline || t.footerSub}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-5 text-[#D1FAE5]">
-            <button onClick={() => setActiveView('home')} className="hover:text-white cursor-pointer">
-              {t.home}
-            </button>
-            <button onClick={() => setActiveView('procurement')} className="hover:text-[#FBBF24] cursor-pointer">
-              {t.wholesale}
-            </button>
-            <button onClick={() => setActiveView('gallery')} className="hover:text-[#FBBF24] cursor-pointer">
-              {t.gallery}
-            </button>
-            <button onClick={() => navigateRoute('/seller')} className="hover:text-[#FBBF24] font-semibold cursor-pointer">
-              Producer Panel (/seller)
-            </button>
-          </div>
-        </div>
-      </footer>
+      <Footer
+        tagline={siteContent.footerTagline || t.footerSub}
+        onNavigateView={setActiveView}
+        onNavigateRoute={navigateRoute}
+        onOpenSellerRegister={() => setIsSellerRegOpen(true)}
+        onShowToast={showToast}
+      />
 
       <ProductDetailModal
         product={selectedProduct}
