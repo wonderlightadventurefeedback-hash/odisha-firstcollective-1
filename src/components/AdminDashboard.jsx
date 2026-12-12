@@ -91,7 +91,7 @@ export default function AdminDashboard({
     { id: 'products', label: 'All Products', icon: Package },
     { id: 'pooled', label: 'Pooled Inventory', icon: Layers },
     { id: 'orders', label: 'Orders & Shipments', icon: ShoppingBag },
-    { id: 'enquiries', label: 'Wholesale Enquiries', icon: MessageSquare },
+    { id: 'enquiries', label: 'Wholesale Enquiries', icon: MessageSquare, badge: enquiries.length + pendingRfqsCount },
     { id: 'settings', label: 'Hero & Site Settings', icon: Sliders },
     { id: 'audit', label: 'Audit Logs', icon: History, badge: auditLogs.length },
   ];
@@ -995,22 +995,70 @@ export default function AdminDashboard({
       )}
 
       {activeSection === 'enquiries' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
-          <h2 className="text-lg font-bold text-slate-900">Wholesale Bulk Enquiries ({enquiries.length})</h2>
-          <div className="space-y-3">
-            {enquiries.map((e) => (
-              <div key={e.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-                <div className="flex justify-between font-bold">
-                  <span>{e.productTitle} — {e.buyerName}</span>
-                  <span className="text-[#B45309]">{e.status}</span>
-                </div>
-                <div className="text-slate-600">
-                  Qty: {e.requestedQty} · Target: {formatINR(e.targetPrice)}/unit
-                </div>
-                <p className="text-slate-500 italic">“{e.message}”</p>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 animate-fade-up">
+          <h2 className="text-lg font-bold text-slate-900">
+            Wholesale Bulk Enquiries &amp; Buyer RFQs ({enquiries.length + rfqs.length})
+          </h2>
+
+          {rfqs.length > 0 && (
+            <div className="space-y-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#1B4332]">
+                Buyer Bulk RFQs ({rfqs.length})
               </div>
-            ))}
-          </div>
+              {rfqs.map((r) => {
+                const isConfirmed =
+                  r.status === 'Confirmed & Sent to Sellers' || r.status === 'Confirmed / Reserved';
+                return (
+                  <div key={r.id} className="p-4 rounded-xl bg-[#EFFAF3] border border-[#CBE2D3] flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div>
+                      <div className="font-bold text-[#1B4332]">{r.id} · {r.title}</div>
+                      <div className="text-slate-600">
+                        Buyer: {r.buyerName} · Qty: <strong>{r.quantity} {r.unit}s</strong> · Target: <strong>{formatINR(r.targetPrice)}/{r.unit}</strong> · Delivery: {r.deliveryLocation} ({r.deadline})
+                      </div>
+                    </div>
+                    {isConfirmed ? (
+                      <span className="bg-[#1B4332] text-white font-bold px-3 py-1 rounded-full text-[11px]">
+                        {r.status}
+                      </span>
+                    ) : (
+                      onAdminConfirmRfq && (
+                        <button
+                          onClick={() => onAdminConfirmRfq(r)}
+                          className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" /> Confirm &amp; Send to Sellers
+                        </button>
+                      )
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {enquiries.length === 0 && rfqs.length === 0 ? (
+            <p className="text-xs text-slate-500">No wholesale enquiries or RFQs yet.</p>
+          ) : (
+            enquiries.length > 0 && (
+              <div className="space-y-3">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Direct Product Enquiries ({enquiries.length})
+                </div>
+                {enquiries.map((e) => (
+                  <div key={e.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                    <div className="flex justify-between font-bold">
+                      <span>{e.productTitle} — {e.buyerName}</span>
+                      <span className="text-[#B45309]">{e.status}</span>
+                    </div>
+                    <div className="text-slate-600">
+                      Qty: {e.requestedQty} · Target: {formatINR(e.targetPrice)}/unit
+                    </div>
+                    <p className="text-slate-500 italic">“{e.message}”</p>
+                  </div>
+                ))}
+              </div>
+            )
+          )}
         </div>
       )}
 

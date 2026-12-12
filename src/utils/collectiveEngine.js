@@ -34,10 +34,32 @@ export function matchSuppliersForRfq(rfq, products, sellers) {
     const seller = sellers.find((s) => s.id === product.sellerId);
     if (!seller || seller.status !== 'approved') continue;
 
-    // Rule 1: Category & Unit compatibility (critical safeguard)
+    // Rule 1: Category, Unit & Product/Parent compatibility (never mix stoles with sarees)
     const categoryFit = !rfq.categoryId || rfq.categoryId === 'all' || product.categoryId === rfq.categoryId;
     const unitFit = areUnitsCompatible(rfq.unit, product.unit);
     if (!categoryFit || !unitFit) continue;
+
+    const rfqTitleNorm = (rfq.title || '').toLowerCase();
+    const prodTitleNorm = (product.title || '').trim().toLowerCase();
+    const sameParent =
+      rfq.parentProductId &&
+      product.parentProductId &&
+      rfq.parentProductId.toLowerCase() === product.parentProductId.toLowerCase();
+    const sameProductId = rfq.productId && rfq.productId === product.id;
+    const sameTitle = prodTitleNorm && rfqTitleNorm.includes(prodTitleNorm);
+
+    if ((rfq.productId || rfq.parentProductId || prodTitleNorm) && rfqTitleNorm) {
+      // If RFQ names a specific product, require sameProductId, sameParent, or title match
+      if (!sameProductId && !sameParent && !sameTitle) {
+        // Allow general handloom Sambalpuri saree match only if both contain "sambalpuri" and "saree"
+        const bothSambalpuriSaree =
+          rfqTitleNorm.includes('sambalpuri') &&
+          rfqTitleNorm.includes('saree') &&
+          prodTitleNorm.includes('sambalpuri') &&
+          prodTitleNorm.includes('saree');
+        if (!bothSambalpuriSaree) continue;
+      }
+    }
 
     const availableReady = getAvailableStock(product);
     const availableFuture = getFutureCapacity(product);

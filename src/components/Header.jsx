@@ -164,6 +164,7 @@ export default function Header({
                 { id: 'procurement', label: t.wholesale },
                 { id: 'products', label: t.allProducts },
                 { id: 'gallery', label: t.gallery },
+                { id: 'about', label: t.about || 'About' },
                 { id: 'orders', label: t.myOrders },
               ].map((item) => {
                 const active = activeView === item.id;

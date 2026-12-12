@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Header from './components/Header';
 import Storefront from './components/Storefront';
 import GalleryPage from './components/GalleryPage';
+import AboutPage from './components/AboutPage';
 import ProfilePage from './components/ProfilePage';
 import ProcurementDesk from './components/ProcurementDesk';
 import ProductDetailModal from './components/ProductDetailModal';
@@ -1001,6 +1002,13 @@ export default function App() {
               setSelectedProduct(prod);
               setSelectedPoolGroup(null);
             }}
+          />
+        )}
+
+        {activeView === 'about' && (
+          <AboutPage
+            onNavigateView={setActiveView}
+            onOpenSellerRegister={() => setIsSellerRegOpen(true)}
           />
         )}
 
