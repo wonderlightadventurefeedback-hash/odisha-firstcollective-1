@@ -19,6 +19,7 @@ import {
   Sliders,
   Layers,
   Send,
+  Eye,
 } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 import { RevenueChart, RegionDonutChart, MiniCalendar } from './DashboardWidgets';
@@ -74,6 +75,7 @@ export default function AdminDashboard({
   const [sellerCatFilter, setSellerCatFilter] = useState('All');
   const [rejectReasons, setRejectReasons] = useState({});
   const [expandedBulkId, setExpandedBulkId] = useState(null);
+  const [fullViewOrder, setFullViewOrder] = useState(null);
 
   const pendingSellers = sellers.filter((s) => s.status === 'pending');
   const approvedSellers = sellers.filter((s) => s.status === 'approved');
@@ -514,27 +516,34 @@ export default function AdminDashboard({
                         });
                       })();
 
+                const sellerStatuses = linkedSubs.map((s) => s.status);
+                const sellerStatusSummary =
+                  linkedSubs.length === 0
+                    ? 'Awaiting Transfer'
+                    : sellerStatuses.every((st) => st === 'Delivered')
+                    ? 'All Delivered'
+                    : sellerStatuses.some((st) => st === 'Dispatched')
+                    ? 'Dispatched'
+                    : sellerStatuses.some((st) => st === 'In Production' || st === 'Quality Check')
+                    ? 'In Production'
+                    : linkedSubs[0].status;
+                const adminStatusLabel = isTransferred
+                  ? 'Transferred'
+                  : isApproved
+                  ? 'Approved'
+                  : 'Pending Approval';
+
                 return (
                   <div
                     key={r.id}
-                    onClick={() => setExpandedBulkId(isExpanded ? null : r.id)}
-                    className="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-[#1B4332]/50 space-y-3 text-xs cursor-pointer transition-all"
+                    className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs transition-all"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-sm text-[#1B4332]">{r.id} · {r.title}</span>
-                          <span
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                              isTransferred || isApproved
-                                ? 'bg-[#E8F3EC] text-[#1B4332]'
-                                : 'bg-[#FEF3C7] text-[#92400E]'
-                            }`}
-                          >
-                            {r.status}
-                          </span>
                           <span className="text-[10px] font-semibold text-slate-500">
-                            ({contribList.length} Seller(s) · Click box to {isExpanded ? 'hide' : 'view'} details)
+                            ({contribList.length} Seller(s))
                           </span>
                         </div>
                         <div className="text-slate-600">
@@ -543,91 +552,72 @@ export default function AdminDashboard({
                         <div className="text-slate-600">
                           Delivery: <strong>{r.deliveryLocation}</strong> · Deadline: <strong>{r.deadline}</strong>
                         </div>
-                        {r.paymentMethod && (
-                          <div className="text-slate-600">
-                            Payment: <strong>{r.paymentMethod}</strong> · Status: <span className="text-amber-700 font-bold">{r.paymentStatus || 'Unpaid'}</span>
-                          </div>
-                        )}
                       </div>
 
-                      {/* Two Separate Confirmation Buttons: Buyer Order Confirm & Seller Order Confirm */}
-                      <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
-                        {onAdminApproveRfq && (
-                          <button
-                            disabled={isApproved || isTransferred}
-                            onClick={() => onAdminApproveRfq(r)}
-                            className={`font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs ${
-                              isApproved || isTransferred
-                                ? 'bg-[#E8F3EC] text-[#1B4332] cursor-default'
-                                : 'bg-[#D97706] hover:bg-[#B45309] text-white'
+                      {/* Right Side: Admin Status + Seller Status + Full View + Action Buttons */}
+                      <div className="flex flex-col items-end gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${
+                              isTransferred || isApproved
+                                ? 'bg-[#E8F3EC] text-[#1B4332]'
+                                : 'bg-[#FEF3C7] text-[#92400E]'
                             }`}
                           >
-                            <Check className="w-3.5 h-3.5" />
-                            {isApproved || isTransferred ? 'Buyer Order Confirmed ✓' : 'Confirm Buyer Order'}
-                          </button>
-                        )}
-                        {onAdminConfirmRfq && (
-                          <button
-                            disabled={!isApproved || isTransferred}
-                            onClick={() => onAdminConfirmRfq(r)}
-                            title={!isApproved && !isTransferred ? 'Confirm Buyer Order first' : ''}
-                            className={`font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-xs ${
-                              isTransferred
-                                ? 'bg-[#E8F3EC] text-[#1B4332] cursor-default'
-                                : !isApproved
-                                ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                                : 'bg-[#1B4332] hover:bg-[#143326] text-white cursor-pointer'
+                            Admin: {adminStatusLabel}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${
+                              linkedSubs.length > 0
+                                ? 'bg-[#1B4332] text-white'
+                                : 'bg-slate-200 text-slate-600'
                             }`}
                           >
-                            <Send className="w-3.5 h-3.5" />
-                            {isTransferred
-                              ? `Sent to ${linkedSubs.length} Seller(s) ✓`
-                              : `Transfer to Seller(s) (${contribList.length})`}
+                            Seller: {sellerStatusSummary}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            onClick={() =>
+                              setFullViewOrder({
+                                rfq: r,
+                                mainOrder: linkedMain,
+                                subOrders: linkedSubs,
+                                contribList,
+                                adminStatusLabel,
+                                sellerStatusSummary,
+                              })
+                            }
+                            className="bg-white border border-slate-300 hover:border-[#1B4332] text-slate-800 font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-[#1B4332]" /> Full View
                           </button>
-                        )}
+
+                          {onAdminApproveRfq && !isApproved && !isTransferred && (
+                            <button
+                              onClick={() => onAdminApproveRfq(r)}
+                              className="bg-[#D97706] hover:bg-[#B45309] text-white font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" /> Confirm Buyer Order
+                            </button>
+                          )}
+
+                          {onAdminConfirmRfq && isApproved && !isTransferred && (
+                            <button
+                              onClick={() => onAdminConfirmRfq(r)}
+                              className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer"
+                            >
+                              <Send className="w-3.5 h-3.5" /> Transfer to Seller(s)
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Expanded Seller Details & Unit Contributions */}
-                    {isExpanded && (
-                      <div className="pt-3 border-t border-slate-200 space-y-2.5 animate-fade-up" onClick={(e) => e.stopPropagation()}>
-                        <div className="font-bold text-[#1B4332]">
-                          Participating Sellers ({contribList.length}) &amp; Unit Contribution Breakdown
-                        </div>
-                        {contribList.length === 0 ? (
-                          <div className="text-slate-500">No sellers matched this product yet.</div>
-                        ) : (
-                          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                            {contribList.map((c) => (
-                              <div key={c.key} className="bg-white border border-slate-200 rounded-xl p-3 space-y-1.5">
-                                <div className="flex justify-between items-start gap-2">
-                                  <div className="font-bold text-slate-900">{c.seller?.shopName || 'Producer'}</div>
-                                  <span className="bg-[#E8F3EC] text-[#1B4332] text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                    {c.qty} {r.unit}s
-                                  </span>
-                                </div>
-                                <div className="text-[11px] text-slate-600">
-                                  Owner: <strong>{c.seller?.name}</strong> {c.seller?.mobile ? `· ${c.seller.mobile}` : ''}
-                                </div>
-                                <div className="text-[11px] text-slate-500">
-                                  {c.seller?.village ? `${c.seller.village}, ` : ''}{c.seller?.district}, {c.seller?.state}
-                                </div>
-                                <div className="text-[11px] text-slate-700 pt-1 border-t border-slate-100 flex justify-between">
-                                  <span>Ready: {c.readyQty} · Future: {c.futureQty}</span>
-                                  <span className="font-extrabold text-[#1B4332]">
-                                    {formatINR(c.total)} ({formatINR(c.rate)}/{r.unit})
-                                  </span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {linkedSubs.length > 0 && !isExpanded && (
-                      <div className="pt-2 border-t border-slate-200 text-[11px] font-bold text-[#1B4332]">
-                        Transferred to {linkedSubs.length} Seller(s) · Main Order {linkedMain?.id} (Same Delivery: {r.deliveryLocation})
+                    {linkedSubs.length > 0 && (
+                      <div className="pt-2 border-t border-slate-200 text-[11px] font-semibold text-[#1B4332]">
+                        Sent to {linkedSubs.length} Seller(s) · Main Order {linkedMain?.id} · Click <strong>Full View</strong> for complete breakdown.
                       </div>
                     )}
                   </div>
@@ -639,39 +629,162 @@ export default function AdminDashboard({
                 .filter((m) => !rfqs.some((r) => r.id === m.rfqId))
                 .map((mo) => {
                   const linkedSubs = subOrders.filter((s) => s.mainOrderId === mo.id);
+                  const sellerStat = linkedSubs[0]?.status || 'Confirmed / Reserved';
+                  const mappedContribs = linkedSubs.map((sub) => ({
+                    key: sub.id,
+                    seller: sellers.find((s) => s.id === sub.sellerId),
+                    readyQty: sub.readyQty,
+                    futureQty: sub.futureQty,
+                    qty: sub.qty,
+                    rate: sub.ratePerUnit,
+                    total: sub.lineTotal,
+                    status: sub.status,
+                  }));
+
                   return (
                     <div key={mo.id} className="p-4 rounded-2xl bg-[#EFFAF3] border border-[#CBE2D3] space-y-3 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <span className="font-bold text-sm text-[#1B4332]">
                             {mo.id} ({mo.rfqId}) · {mo.title}
                           </span>
-                          <div className="text-slate-600">
+                          <div className="text-slate-600 mt-0.5">
                             Buyer: <strong>{mo.buyerName}</strong> · Confirmed: <strong>{mo.confirmedQty} {mo.unit}s</strong> · Total: <strong>{formatINR(mo.totalValue)}</strong>
                           </div>
                         </div>
-                        <span className="bg-[#1B4332] text-white font-bold px-3 py-1 rounded-full text-[10px]">
-                          {mo.status}
-                        </span>
-                      </div>
-                      {linkedSubs.length > 0 && (
-                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2 border-t border-[#CBE2D3]">
-                          {linkedSubs.map((sub) => (
-                            <div key={sub.id} className="bg-white border border-slate-200 rounded-lg p-2.5 flex justify-between">
-                              <div>
-                                <div className="font-bold text-slate-800">{sub.sellerName}</div>
-                                <div className="text-[11px] text-slate-500">
-                                  {sub.qty} {sub.unit}s @ {formatINR(sub.ratePerUnit)} · {sub.status}
-                                </div>
-                              </div>
-                              <span className="font-extrabold text-[#1B4332]">{formatINR(sub.lineTotal)}</span>
-                            </div>
-                          ))}
+                        <div className="flex flex-col items-end gap-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            <span className="bg-[#E8F3EC] text-[#1B4332] font-bold px-2.5 py-1 rounded-full text-[10px]">
+                              Admin: Transferred
+                            </span>
+                            <span className="bg-[#1B4332] text-white font-bold px-2.5 py-1 rounded-full text-[10px]">
+                              Seller: {sellerStat}
+                            </span>
+                          </div>
+                          <button
+                            onClick={() =>
+                              setFullViewOrder({
+                                rfq: {
+                                  id: mo.rfqId,
+                                  title: mo.title,
+                                  buyerName: mo.buyerName,
+                                  quantity: mo.requestedQty,
+                                  unit: mo.unit,
+                                  targetPrice: mo.weightedAvgRate,
+                                  deliveryLocation: linkedSubs[0]?.deliveryLocation || 'Bhubaneswar, Odisha',
+                                  deadline: linkedSubs[0]?.dispatchDate || '-',
+                                  status: mo.status,
+                                },
+                                mainOrder: mo,
+                                subOrders: linkedSubs,
+                                contribList: mappedContribs,
+                                adminStatusLabel: 'Transferred',
+                                sellerStatusSummary: sellerStat,
+                              })
+                            }
+                            className="bg-white border border-slate-300 hover:border-[#1B4332] text-slate-800 font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-[#1B4332]" /> Full View
+                          </button>
                         </div>
-                      )}
+                      </div>
                     </div>
                   );
                 })}
+            </div>
+          )}
+
+          {/* Full View Bulk Order Modal */}
+          {fullViewOrder && (
+            <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+              <div className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl my-auto animate-fade-up">
+                <div className="bg-[#1B4332] text-white px-6 py-4 flex items-center justify-between">
+                  <div>
+                    <div className="text-[11px] font-bold text-[#FDE68A] uppercase tracking-wider">
+                      Full Bulk Order Details · {fullViewOrder.rfq.id}
+                    </div>
+                    <h3 className="text-lg font-bold">{fullViewOrder.rfq.title}</h3>
+                  </div>
+                  <button
+                    onClick={() => setFullViewOrder(null)}
+                    className="p-1.5 rounded-full hover:bg-white/10 cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="p-6 space-y-5 text-xs max-h-[80vh] overflow-y-auto">
+                  {/* Statuses + Order Info Grid */}
+                  <div className="grid sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                    <div className="space-y-1.5">
+                      <div className="font-bold text-[#1B4332]">Buyer &amp; Delivery Details</div>
+                      <div><strong>Buyer:</strong> {fullViewOrder.rfq.buyerName} {fullViewOrder.rfq.buyerPhone ? `(${fullViewOrder.rfq.buyerPhone})` : ''}</div>
+                      <div><strong>Delivery Address:</strong> {fullViewOrder.rfq.deliveryLocation}</div>
+                      <div><strong>Deadline:</strong> {fullViewOrder.rfq.deadline}</div>
+                      {fullViewOrder.rfq.paymentMethod && (
+                        <div>
+                          <strong>Payment:</strong> {fullViewOrder.rfq.paymentMethod} ({fullViewOrder.rfq.paymentStatus || 'Unpaid'})
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="font-bold text-[#1B4332]">Order &amp; Status Summary</div>
+                      <div><strong>Requested Qty:</strong> {fullViewOrder.rfq.quantity} {fullViewOrder.rfq.unit}s</div>
+                      <div><strong>Target / Avg Rate:</strong> {formatINR(fullViewOrder.rfq.targetPrice)} / {fullViewOrder.rfq.unit}</div>
+                      {fullViewOrder.mainOrder && (
+                        <div><strong>Main Order:</strong> {fullViewOrder.mainOrder.id} · Total {formatINR(fullViewOrder.mainOrder.totalValue)}</div>
+                      )}
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <span className="bg-[#E8F3EC] text-[#1B4332] font-bold px-2.5 py-1 rounded-full">
+                          Admin: {fullViewOrder.adminStatusLabel}
+                        </span>
+                        <span className="bg-[#1B4332] text-white font-bold px-2.5 py-1 rounded-full">
+                          Seller: {fullViewOrder.sellerStatusSummary}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* All Participating Sellers & Their Contributions */}
+                  <div className="space-y-2.5">
+                    <div className="font-bold text-sm text-slate-900">
+                      Participating Sellers ({fullViewOrder.contribList.length}) &amp; Unit Contributions
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      {fullViewOrder.contribList.map((c) => {
+                        const sub = fullViewOrder.subOrders.find((s) => s.sellerId === c.seller?.id);
+                        return (
+                          <div key={c.key} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <div className="flex justify-between items-start gap-2">
+                              <div className="font-bold text-slate-900">{c.seller?.shopName || 'Producer'}</div>
+                              <span className="bg-[#1B4332] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                {c.qty} {fullViewOrder.rfq.unit}s
+                              </span>
+                            </div>
+                            <div className="text-slate-600">
+                              Owner: <strong>{c.seller?.name || 'Verified'}</strong> {c.seller?.mobile ? `· ${c.seller.mobile}` : ''}
+                            </div>
+                            <div className="text-slate-500">
+                              {c.seller?.village ? `${c.seller.village}, ` : ''}{c.seller?.district}, {c.seller?.state}
+                            </div>
+                            <div className="pt-1.5 border-t border-slate-200 flex justify-between items-center">
+                              <span>Ready: {c.readyQty} · Future: {c.futureQty}</span>
+                              <span className="font-extrabold text-[#1B4332]">
+                                {formatINR(c.total)} ({formatINR(c.rate)}/{fullViewOrder.rfq.unit})
+                              </span>
+                            </div>
+                            {sub && (
+                              <div className="text-[11px] font-bold text-[#B45309]">
+                                Sub-Order {sub.id} Status: {sub.status} · QC: {sub.qcStatus}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>
