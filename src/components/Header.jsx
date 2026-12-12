@@ -84,8 +84,8 @@ export default function Header({
         </div>
       </div>
 
-      {/* Floating White Rounded-Full Pill Navbar (transparent wrapper so hero image shows behind) */}
-      <div className="bg-transparent px-4 pt-3 pb-2 pointer-events-none">
+      {/* Floating White Rounded-Full Pill Navbar (floats cleanly over hero with zero gap) */}
+      <div className="absolute left-0 right-0 top-full px-4 pt-3 pointer-events-none">
         <div className="max-w-6xl mx-auto bg-white/95 backdrop-blur-md rounded-full border border-[#E6E1D6] px-5 py-2.5 flex items-center justify-between gap-4 pointer-events-auto">
           {/* Logo */}
           <button
