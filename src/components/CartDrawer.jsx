@@ -26,6 +26,12 @@ export default function CartDrawer({
     if (isOpen) {
       setBuyerName((prev) => prev || currentProfile?.fullName || currentUser?.email?.split('@')[0] || '');
       setBuyerPhone((prev) => prev || currentProfile?.phone || '');
+      const savedList = Array.isArray(currentProfile?.addresses) ? currentProfile.addresses : [];
+      const def = savedList.find((a) => a.isDefault) || savedList[0];
+      if (def) {
+        setAddress((prev) => prev || def.street || '');
+        setCityStatePin((prev) => prev || `${def.district}, ${def.state} - ${def.pincode}`);
+      }
     }
   }, [isOpen, currentProfile, currentUser]);
 
@@ -172,6 +178,29 @@ export default function CartDrawer({
             </>
           ) : (
             <form id="checkout-form" onSubmit={handlePlaceOrder} className="space-y-4">
+              {Array.isArray(currentProfile?.addresses) && currentProfile.addresses.length > 0 && (
+                <div className="bg-white border border-[#E5E0D5] rounded-xl p-3 space-y-2">
+                  <div className="text-[11px] font-bold text-[#1B4332]">
+                    Quick Select Saved Address
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {currentProfile.addresses.map((a) => (
+                      <button
+                        type="button"
+                        key={a.id}
+                        onClick={() => {
+                          setAddress(a.street);
+                          setCityStatePin(`${a.district}, ${a.state} - ${a.pincode}`);
+                        }}
+                        className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#E8F3EC] text-[#1B4332] hover:bg-[#1B4332] hover:text-white cursor-pointer transition-colors"
+                      >
+                        {a.label} ({a.district})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="bg-white border border-[#E5E0D5] rounded-xl p-4 space-y-3">
                 <div className="text-xs font-bold text-[#1B4332]">Delivery & Buyer Details</div>
                 <div>

@@ -189,6 +189,8 @@ alter table profiles add column if not exists "sellingCategories" jsonb default 
 alter table profiles add column if not exists "deliveryAddress" text;
 alter table profiles add column if not exists pincode text;
 alter table profiles add column if not exists block text;
+alter table profiles add column if not exists "avatarUrl" text;
+alter table profiles add column if not exists addresses jsonb default '[]'::jsonb;
 
 alter table sellers add column if not exists "entityType" text;
 alter table sellers add column if not exists "sellingCategories" jsonb default '[]'::jsonb;

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Header from './components/Header';
 import Storefront from './components/Storefront';
 import GalleryPage from './components/GalleryPage';
+import ProfilePage from './components/ProfilePage';
 import ProcurementDesk from './components/ProcurementDesk';
 import ProductDetailModal from './components/ProductDetailModal';
 import MakerPassModal from './components/MakerPassModal';
@@ -892,6 +893,23 @@ export default function App() {
             enquiries={enquiries}
             reviews={reviews}
             onSubmitReview={handleSubmitReview}
+          />
+        )}
+
+        {activeView === 'profile' && (
+          <ProfilePage
+            currentUser={currentUser}
+            currentProfile={currentProfile}
+            products={products}
+            wishlist={wishlist}
+            onSaveProfile={handleSaveCompletedProfile}
+            onToggleWishlist={handleToggleWishlist}
+            onSelectProduct={(prod) => {
+              setSelectedProduct(prod);
+              setSelectedPoolGroup(null);
+            }}
+            onQuickAdd={handleAddToCart}
+            onNavigateRoute={navigateRoute}
           />
         )}
       </main>

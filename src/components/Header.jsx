@@ -188,9 +188,9 @@ export default function Header({
             </button>
 
             <button
-              onClick={() => setActiveView('products')}
+              onClick={() => setActiveView('profile')}
               className="relative p-2 rounded-full hover:bg-[#F3EFE6] text-[#1B4332] transition-colors cursor-pointer"
-              title={t.wishlist}
+              title="Loved Products & Profile"
             >
               <Heart className="w-4 h-4" />
               {wishlistCount > 0 && (
@@ -224,10 +224,18 @@ export default function Header({
                   className="flex items-center gap-1.5 pl-1.5 pr-3 py-1 rounded-full border border-[#DCD6C8] bg-[#FAF9F5] hover:border-[#1B4332] text-[#1B4332] transition-all cursor-pointer"
                   title="Account & Profile"
                 >
-                  <span className="w-6 h-6 rounded-full bg-[#1B4332] text-white flex items-center justify-center text-[10px] font-bold">
-                    {(currentProfile?.fullName || currentUser.email || 'U')
-                      .slice(0, 2)
-                      .toUpperCase()}
+                  <span className="w-6 h-6 rounded-full bg-[#1B4332] text-white flex items-center justify-center text-[10px] font-bold overflow-hidden">
+                    {currentProfile?.avatarUrl ? (
+                      <img
+                        src={currentProfile.avatarUrl}
+                        alt="Avatar"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      (currentProfile?.fullName || currentUser.email || 'U')
+                        .slice(0, 2)
+                        .toUpperCase()
+                    )}
                   </span>
                   <span className="hidden sm:inline text-xs font-bold max-w-[90px] truncate">
                     {currentProfile?.fullName || 'Profile'}
@@ -249,6 +257,17 @@ export default function Header({
                     </div>
 
                     <div className="py-1 space-y-0.5">
+                      <button
+                        onClick={() => {
+                          setActiveView('profile');
+                          setShowProfileMenu(false);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-[#F5F2EB] text-[#1A2421] font-bold cursor-pointer"
+                      >
+                        <User className="w-3.5 h-3.5 text-[#1B4332]" />
+                        My Profile, Addresses &amp; Loved
+                      </button>
+
                       {currentProfile?.role === 'seller' && (
                         <button
                           onClick={() => {
