@@ -218,7 +218,7 @@ export default function BuyerChatbot({
   onOpenBulkDesk,
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [botLang, setBotLang] = useState(lang === 'hi' || lang === 'or' ? lang : 'en');
+  const [botLang, setBotLang] = useState(lang === 'hi' || lang === 'en' ? lang : 'or');
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
@@ -227,7 +227,7 @@ export default function BuyerChatbot({
     {
       id: 'welcome',
       role: 'bot',
-      text: (BOT_I18N[lang] || BOT_I18N.en).welcome,
+      text: (BOT_I18N[lang === 'hi' || lang === 'en' ? lang : 'or']).welcome,
       matchedProducts: [],
       suggestRfq: false,
     },
@@ -235,10 +235,12 @@ export default function BuyerChatbot({
 
   const scrollRef = useRef(null);
   const recognitionRef = useRef(null);
+  const audioRef = useRef(null);
 
   useEffect(() => {
-    const normalized = lang === 'hi' || lang === 'or' ? lang : 'en';
-    setBotLang(normalized);
+    if (lang === 'or' || lang === 'hi' || lang === 'en') {
+      setBotLang(lang);
+    }
   }, [lang]);
 
   useEffect(() => {
@@ -249,11 +251,19 @@ export default function BuyerChatbot({
 
   const L = BOT_I18N[botLang] || BOT_I18N.en;
 
-  const switchBotLang = (nextLang) => {
-    setBotLang(nextLang);
+  const stopAllAudio = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+  };
+
+  const switchBotLang = (nextLang) => {
+    setBotLang(nextLang);
+    stopAllAudio();
     if (listening && recognitionRef.current) {
       recognitionRef.current.stop();
       setListening(false);
@@ -270,25 +280,83 @@ export default function BuyerChatbot({
     ]);
   };
 
-  const speakText = (text, targetLang = botLang) => {
-    if (!voiceReply || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text.replace(/[*•#]/g, ''));
-      const code = (BOT_I18N[targetLang] || BOT_I18N.en).speechCode;
-      utter.lang = code;
-      const voices = window.speechSynthesis.getVoices?.() || [];
-      const exactVoice = voices.find((v) => v.lang?.toLowerCase() === code.toLowerCase());
-      const prefixVoice = voices.find((v) =>
-        v.lang?.toLowerCase().startsWith(code.slice(0, 2).toLowerCase())
-      );
-      if (exactVoice || prefixVoice) {
-        utter.voice = exactVoice || prefixVoice;
+  const splitIntoSpeechChunks = (str, maxLen = 170) => {
+    const clean = str.replace(/[*•#₹]/g, (m) => (m === '₹' ? ' ଟଙ୍କା ' : ' ')).replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    const parts = clean.split(/(?<=[।.?!,\n])\s+/);
+    const chunks = [];
+    let current = '';
+    for (const part of parts) {
+      if ((current + ' ' + part).trim().length <= maxLen) {
+        current = (current + ' ' + part).trim();
+      } else {
+        if (current) chunks.push(current);
+        current = part.length > maxLen ? part.slice(0, maxLen) : part;
       }
-      utter.rate = 0.98;
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // ignore TTS errors
+    }
+    if (current) chunks.push(current);
+    return chunks;
+  };
+
+  const playTtsQueue = (chunks, tl, idx = 0, onFail) => {
+    if (idx >= chunks.length) return;
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${tl}&q=${encodeURIComponent(chunks[idx])}`;
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    audio.onended = () => playTtsQueue(chunks, tl, idx + 1, onFail);
+    audio.onerror = () => {
+      if (onFail) onFail();
+    };
+    audio.play().catch(() => {
+      if (onFail) onFail();
+    });
+  };
+
+  const speakText = (text, targetLang = botLang) => {
+    if (!voiceReply || typeof window === 'undefined') return;
+    stopAllAudio();
+
+    const code = (BOT_I18N[targetLang] || BOT_I18N.or).speechCode;
+    const tl = targetLang === 'or' ? 'or' : targetLang === 'hi' ? 'hi' : 'en';
+    const cleanText = text.replace(/[*•#]/g, '').replace(/₹/g, targetLang === 'or' ? 'ଟଙ୍କା ' : targetLang === 'hi' ? 'रुपये ' : 'Rupees ');
+
+    const speakViaBrowser = () => {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        utter.lang = code;
+        const voices = window.speechSynthesis.getVoices?.() || [];
+        const exactVoice = voices.find((v) => v.lang?.toLowerCase() === code.toLowerCase());
+        const prefixVoice = voices.find((v) => v.lang?.toLowerCase().startsWith(tl));
+        const hiFallback = voices.find((v) => v.lang?.toLowerCase().startsWith('hi'));
+        if (exactVoice || prefixVoice) {
+          utter.voice = exactVoice || prefixVoice;
+        } else if (tl === 'or' && hiFallback) {
+          utter.voice = hiFallback;
+        }
+        utter.rate = 0.96;
+        window.speechSynthesis.speak(utter);
+      } catch {
+        // ignore TTS errors
+      }
+    };
+
+    // Prefer native browser Odia/Hindi/English voice when installed
+    if ('speechSynthesis' in window) {
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const hasNativeVoice = voices.some((v) => v.lang?.toLowerCase().startsWith(tl));
+      if (hasNativeVoice) {
+        speakViaBrowser();
+        return;
+      }
+    }
+
+    // For Odia (or devices missing native voices), play real Odia/Hindi TTS audio stream with browser fallback
+    const chunks = splitIntoSpeechChunks(cleanText, 170);
+    if (chunks.length > 0) {
+      playTtsQueue(chunks, tl, 0, speakViaBrowser);
+    } else {
+      speakViaBrowser();
     }
   };
 
@@ -437,10 +505,8 @@ ${JSON.stringify(ctx)}`;
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => {
+                    if (voiceReply) stopAllAudio();
                     setVoiceReply((v) => !v);
-                    if (voiceReply && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                      window.speechSynthesis.cancel();
-                    }
                   }}
                   title={voiceReply ? 'Mute Voice Replies' : 'Enable Voice Replies'}
                   className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
