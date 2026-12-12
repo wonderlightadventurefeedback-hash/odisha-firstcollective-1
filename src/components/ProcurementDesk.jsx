@@ -472,13 +472,13 @@ export default function ProcurementDesk({
                 </div>
               )}
 
-              {/* Aggregation Summary & Reserve Button */}
+              {/* Aggregation Summary & Buyer Place Order (Only Admin transfers to Sellers) */}
               {rfqOffers.length > 0 && (
                 <div className="bg-[#FAF9F5] border border-[#EAE5DA] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1 text-xs">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-[#1B4332]">
-                        Confirmed Aggregate: {agg.totalConfirmedQty} / {activeRfq.quantity} {activeRfq.unit}s
+                        Matched Aggregate: {agg.totalConfirmedQty} / {activeRfq.quantity} {activeRfq.unit}s
                       </span>
                       {agg.shortfall > 0 ? (
                         <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[11px] font-bold">
@@ -495,19 +495,33 @@ export default function ProcurementDesk({
                     </div>
                   </div>
 
-                  <button
-                    disabled={agg.selectedCount === 0}
-                    onClick={() =>
-                      onExecuteReservation(
-                        activeRfq,
-                        rfqOffers.filter((o) => o.selected)
-                      )
-                    }
-                    className="bg-[#1B4332] disabled:bg-slate-300 hover:bg-[#143326] text-white text-xs font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer btn-hover"
-                  >
-                    <PackageCheck className="w-4 h-4" />
-                    Confirm & Reserve ({agg.selectedCount} Suppliers)
-                  </button>
+                  {onPlaceBulkOrder && (
+                    <button
+                      disabled={
+                        agg.selectedCount === 0 ||
+                        activeRfq.status === 'Pending Admin Approval' ||
+                        activeRfq.status === 'Approved (Ready to Transfer)' ||
+                        activeRfq.status === 'Transferred to Seller(s)' ||
+                        activeRfq.status === 'Confirmed & Sent to Sellers'
+                      }
+                      onClick={() => {
+                        setCheckoutRfq(activeRfq);
+                        setOrderBuyerName(currentProfile?.fullName || currentUser?.email?.split('@')[0] || activeRfq.buyerName || '');
+                        setOrderBuyerPhone(currentProfile?.phone || activeRfq.buyerPhone || '');
+                        setOrderDelivery(currentProfile?.deliveryAddress || activeRfq.deliveryLocation || '');
+                      }}
+                      className="bg-[#D97706] disabled:bg-[#1B4332] hover:bg-[#B45309] text-white text-xs font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer btn-hover"
+                    >
+                      <PackageCheck className="w-4 h-4" />
+                      {activeRfq.status === 'Pending Admin Approval'
+                        ? 'Submitted · Awaiting Admin Approval'
+                        : activeRfq.status === 'Approved (Ready to Transfer)'
+                        ? 'Your Order is Placed & Approved ✓'
+                        : activeRfq.status === 'Transferred to Seller(s)' || activeRfq.status === 'Confirmed & Sent to Sellers'
+                        ? 'Your Order is Placed & Sent to Sellers ✓'
+                        : `Place Bulk Order (${formatINR(agg.totalValue)})`}
+                    </button>
+                  )}
                 </div>
               )}
             </div>

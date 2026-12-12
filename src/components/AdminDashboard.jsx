@@ -568,18 +568,21 @@ export default function AdminDashboard({
                         )}
                         {onAdminConfirmRfq && (
                           <button
-                            disabled={isTransferred}
+                            disabled={!isApproved || isTransferred}
                             onClick={() => onAdminConfirmRfq(r)}
-                            className={`font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs ${
+                            title={!isApproved && !isTransferred ? 'Confirm Buyer Order first' : ''}
+                            className={`font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-xs ${
                               isTransferred
                                 ? 'bg-[#E8F3EC] text-[#1B4332] cursor-default'
-                                : 'bg-[#1B4332] hover:bg-[#143326] text-white'
+                                : !isApproved
+                                ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                : 'bg-[#1B4332] hover:bg-[#143326] text-white cursor-pointer'
                             }`}
                           >
                             <Send className="w-3.5 h-3.5" />
                             {isTransferred
                               ? `Sent to ${linkedSubs.length} Seller(s) ✓`
-                              : `Confirm Seller Order (${contribList.length})`}
+                              : `Transfer to Seller(s) (${contribList.length})`}
                           </button>
                         )}
                       </div>
