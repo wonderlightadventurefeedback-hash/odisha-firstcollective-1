@@ -7,22 +7,25 @@ export default function AddProductForm({
   sellers = [],
   defaultSellerId,
   allowSellerSelect = false,
+  initialProduct = null,
   onAddProduct,
   onDone,
 }) {
-  const [title, setTitle] = useState('');
-  const [categoryId, setCategoryId] = useState(categories[0]?.id || 'handloom');
-  const [sellerId, setSellerId] = useState(defaultSellerId || sellers[0]?.id || 'SEL-ADMIN');
-  const [unit, setUnit] = useState('piece');
-  const [stock, setStock] = useState(100);
-  const [futureCapacity, setFutureCapacity] = useState(100);
-  const [retailPrice, setRetailPrice] = useState(350);
-  const [wholesalePrice, setWholesalePrice] = useState(240);
-  const [minWholesaleQty, setMinWholesaleQty] = useState(20);
-  const [superBulkPrice, setSuperBulkPrice] = useState(210);
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState(initialProduct?.title || '');
+  const [categoryId, setCategoryId] = useState(initialProduct?.categoryId || categories[0]?.id || 'handloom');
+  const [sellerId, setSellerId] = useState(initialProduct?.sellerId || defaultSellerId || sellers[0]?.id || 'SEL-ADMIN');
+  const [unit, setUnit] = useState(initialProduct?.unit || 'piece');
+  const [stock, setStock] = useState(initialProduct?.physicalStock ?? initialProduct?.stock ?? 100);
+  const [futureCapacity, setFutureCapacity] = useState(initialProduct?.futureCapacity ?? 100);
+  const [retailPrice, setRetailPrice] = useState(initialProduct?.retailPrice ?? 350);
+  const [wholesalePrice, setWholesalePrice] = useState(initialProduct?.wholesalePrice ?? 240);
+  const [minWholesaleQty, setMinWholesaleQty] = useState(initialProduct?.minWholesaleQty ?? 20);
+  const [superBulkPrice, setSuperBulkPrice] = useState(
+    initialProduct?.pricingTiers?.[initialProduct.pricingTiers.length - 1]?.price ?? 210
+  );
+  const [description, setDescription] = useState(initialProduct?.description || '');
 
-  const [imageUrl, setImageUrl] = useState('');
+  const [imageUrl, setImageUrl] = useState(initialProduct?.imageUrl || '');
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
 
@@ -55,7 +58,8 @@ export default function AddProductForm({
     const phys = Number(stock);
 
     onAddProduct({
-      id: `PROD-${Math.floor(100 + Math.random() * 900)}`,
+      ...(initialProduct || {}),
+      id: initialProduct?.id || `PROD-${Math.floor(100 + Math.random() * 900)}`,
       title,
       categoryId,
       sellerId: allowSellerSelect ? sellerId : defaultSellerId || sellerId,
@@ -63,15 +67,15 @@ export default function AddProductForm({
       wholesalePrice: wholesale,
       minWholesaleQty: minBulk,
       physicalStock: phys,
-      reservedStock: 0,
+      reservedStock: initialProduct?.reservedStock ?? 0,
       futureCapacity: Number(futureCapacity),
-      committedCapacity: 0,
+      committedCapacity: initialProduct?.committedCapacity ?? 0,
       stock: phys,
       unit,
-      badge: 'NEW',
+      badge: initialProduct?.badge || 'NEW',
       isSample: false,
-      rating: 5.0,
-      reviewsCount: 0,
+      rating: initialProduct?.rating ?? 5.0,
+      reviewsCount: initialProduct?.reviewsCount ?? 0,
       visualType: cat?.visualType || 'bamboo',
       imageUrl,
       description:
@@ -102,7 +106,7 @@ export default function AddProductForm({
       className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 max-w-3xl animate-fade-up"
     >
       <h2 className="text-lg font-bold text-slate-900">
-        Add Product with Direct Image Upload & Dual Pricing
+        {initialProduct ? `Edit Product (${initialProduct.id})` : 'Add Product with Direct Image Upload & Dual Pricing'}
       </h2>
 
       {/* Direct Image Upload Box */}
@@ -275,7 +279,7 @@ export default function AddProductForm({
         disabled={uploading}
         className="bg-[#1B4332] hover:bg-[#143326] disabled:bg-slate-400 text-white font-bold text-xs px-6 py-2.5 rounded-xl cursor-pointer"
       >
-        Save Product to Database
+        {initialProduct ? 'Update Product in Database' : 'Save Product to Database'}
       </button>
     </form>
   );

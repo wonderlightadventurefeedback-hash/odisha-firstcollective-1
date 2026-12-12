@@ -14,6 +14,8 @@ import {
   X,
   Plus,
   History,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 import { RevenueChart, RegionDonutChart, MiniCalendar } from './DashboardWidgets';
@@ -33,6 +35,10 @@ export default function AdminDashboard({
   onRejectSeller,
   onAddCategory,
   onAddProduct,
+  onUpdateProduct,
+  onDeleteProduct,
+  onUpdateOrderStatus,
+  onDeleteOrder,
   onNavigateHome,
   onExportData,
 }) {
@@ -40,6 +46,7 @@ export default function AdminDashboard({
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
   const [catName, setCatName] = useState('');
   const [catSub, setCatSub] = useState('');
 
@@ -501,10 +508,13 @@ export default function AdminDashboard({
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-slate-900">All Marketplace Products ({products.length})</h2>
-              <p className="text-xs text-slate-500">Click + Add Product to publish a new product</p>
+              <p className="text-xs text-slate-500">Add, edit, or delete products synced with Supabase</p>
             </div>
             <button
-              onClick={() => setShowAddModal(true)}
+              onClick={() => {
+                setEditingProduct(null);
+                setShowAddModal(true);
+              }}
               className="bg-[#1B4332] hover:bg-[#143326] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <Plus className="w-4 h-4" /> Add Product
@@ -518,16 +528,37 @@ export default function AdminDashboard({
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {products.map((p) => (
-                <div key={p.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex gap-3 items-center card-hover">
-                  <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-white">
-                    <ProductVisual type={p.visualType} imageUrl={p.imageUrl} alt={p.title} />
-                  </div>
-                  <div className="min-w-0 text-xs">
-                    <div className="font-bold text-slate-900 truncate">{p.title}</div>
-                    <div className="text-slate-500">
-                      Retail {formatINR(p.retailPrice)} · Bulk {formatINR(p.wholesalePrice)}
+                <div key={p.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex gap-3 items-center justify-between card-hover">
+                  <div className="flex gap-3 items-center min-w-0">
+                    <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-white">
+                      <ProductVisual type={p.visualType} imageUrl={p.imageUrl} alt={p.title} />
                     </div>
-                    <div className="text-[11px] text-[#1B4332] font-semibold">Stock: {p.stock}</div>
+                    <div className="min-w-0 text-xs">
+                      <div className="font-bold text-slate-900 truncate">{p.title}</div>
+                      <div className="text-slate-500">
+                        Retail {formatINR(p.retailPrice)} · Bulk {formatINR(p.wholesalePrice)}
+                      </div>
+                      <div className="text-[11px] text-[#1B4332] font-semibold">Stock: {p.stock}</div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1.5 shrink-0">
+                    <button
+                      onClick={() => {
+                        setEditingProduct(p);
+                        setShowAddModal(true);
+                      }}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 hover:border-[#1B4332] text-[#1B4332] cursor-pointer"
+                      title="Edit Product"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => onDeleteProduct && onDeleteProduct(p.id)}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 hover:border-red-500 text-red-600 cursor-pointer"
+                      title="Delete Product"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -538,7 +569,10 @@ export default function AdminDashboard({
             <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
               <div className="relative w-full max-w-3xl my-auto">
                 <button
-                  onClick={() => setShowAddModal(false)}
+                  onClick={() => {
+                    setShowAddModal(false);
+                    setEditingProduct(null);
+                  }}
                   className="absolute top-4 right-4 z-10 p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -547,8 +581,15 @@ export default function AdminDashboard({
                   categories={categories}
                   sellers={approvedSellers}
                   allowSellerSelect={true}
-                  onAddProduct={onAddProduct}
-                  onDone={() => setShowAddModal(false)}
+                  initialProduct={editingProduct}
+                  onAddProduct={(prod) => {
+                    if (editingProduct && onUpdateProduct) onUpdateProduct(prod);
+                    else onAddProduct(prod);
+                  }}
+                  onDone={() => {
+                    setShowAddModal(false);
+                    setEditingProduct(null);
+                  }}
                 />
               </div>
             </div>
@@ -559,22 +600,41 @@ export default function AdminDashboard({
       {activeSection === 'orders' && (
         <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
           <h2 className="text-lg font-bold text-slate-900">All Orders & Transactions ({orders.length})</h2>
-          <div className="space-y-2.5">
-            {orders.map((o) => (
-              <div key={o.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-2 text-xs">
-                <div>
-                  <div className="font-bold text-slate-900">
-                    {o.id} · {o.buyerName} <span className="text-slate-400">({o.buyerType})</span>
+          {orders.length === 0 ? (
+            <p className="text-xs text-slate-500">No orders in database yet.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {orders.map((o) => (
+                <div key={o.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-3 text-xs">
+                  <div>
+                    <div className="font-bold text-slate-900">
+                      {o.id} · {o.buyerName} <span className="text-slate-400">({o.buyerType})</span>
+                    </div>
+                    <div className="text-slate-500">Seller: {o.sellerName} · {o.createdAt}</div>
                   </div>
-                  <div className="text-slate-500">Seller: {o.sellerName} · {o.createdAt}</div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-extrabold text-[#1B4332] text-sm">{formatINR(o.total)}</span>
+                    <select
+                      value={o.status}
+                      onChange={(e) => onUpdateOrderStatus && onUpdateOrderStatus(o.id, e.target.value)}
+                      className="border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-semibold cursor-pointer"
+                    >
+                      {['Pending', 'Packed', 'Shipped', 'Delivered', 'Cancelled'].map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={() => onDeleteOrder && onDeleteOrder(o.id)}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 hover:border-red-500 text-red-600 cursor-pointer"
+                      title="Delete Order"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <div className="font-extrabold text-[#1B4332] text-sm">{formatINR(o.total)}</div>
-                  <div className="text-[11px] font-semibold text-slate-600">{o.status}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

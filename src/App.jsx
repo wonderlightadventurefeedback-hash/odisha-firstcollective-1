@@ -408,6 +408,29 @@ export default function App() {
     showToast(`Published "${newProduct.title}" to database!`);
   };
 
+  const handleUpdateProduct = (updatedProduct) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p))
+    );
+    upsertRow('products', updatedProduct);
+    addAudit('Admin', `Updated product ${updatedProduct.title}`);
+    showToast(`Updated "${updatedProduct.title}"!`);
+  };
+
+  const handleDeleteProduct = (productId) => {
+    setProducts((prev) => prev.filter((p) => p.id !== productId));
+    deleteRow('products', productId);
+    addAudit('Admin', `Deleted product ${productId}`);
+    showToast(`Deleted product ${productId}`);
+  };
+
+  const handleDeleteOrder = (orderId) => {
+    setOrders((prev) => prev.filter((o) => o.id !== orderId));
+    deleteRow('orders', orderId);
+    addAudit('Admin', `Deleted order ${orderId}`);
+    showToast(`Deleted order ${orderId}`);
+  };
+
   const handleUpdateOrderStatus = (orderId, status) => {
     setOrders((prev) =>
       prev.map((o) => {
@@ -492,12 +515,12 @@ export default function App() {
           village: prof.village || '',
           district: prof.district || '',
           state: prof.state || 'Odisha',
-          status: 'approved',
+          status: 'pending',
           publicConsent: true,
           isSample: false,
-          rating: 5.0,
+          rating: 0,
           joined: new Date().toISOString().slice(0, 10),
-          story: 'Registered rural producer.',
+          story: 'Registered rural producer awaiting Admin verification.',
           process: 'Direct from producer.',
         };
         upsertRow('sellers', newSeller);
@@ -505,7 +528,11 @@ export default function App() {
       });
       setActiveSellerId(user.id);
     }
-    showToast(`Signed in as ${prof?.fullName || user.email} (${prof?.role || role})`);
+    showToast(
+      prof?.role === 'seller'
+        ? 'Seller account registered — awaiting Admin approval in /admin'
+        : `Signed in as ${prof?.fullName || user.email}`
+    );
   };
 
   const handleSignOut = async () => {
@@ -546,6 +573,10 @@ export default function App() {
           onRejectSeller={handleRejectSeller}
           onAddCategory={handleAddCategory}
           onAddProduct={handleAddProduct}
+          onUpdateProduct={handleUpdateProduct}
+          onDeleteProduct={handleDeleteProduct}
+          onUpdateOrderStatus={handleUpdateOrderStatus}
+          onDeleteOrder={handleDeleteOrder}
           onNavigateHome={() => navigateRoute('/')}
           onExportData={handleExportData}
         />
@@ -591,6 +622,39 @@ export default function App() {
             onClose={() => setAuthModalOpen(false)}
             onAuthSuccess={handleAuthSuccess}
           />
+        </div>
+      );
+    }
+
+    const sellerRecord = sellers.find((s) => s.id === currentUser.id);
+    if (currentProfile?.role === 'seller' && sellerRecord?.status !== 'approved') {
+      return (
+        <div className="min-h-screen bg-[#FAF9F5] flex flex-col items-center justify-center p-4 text-center space-y-4">
+          <div className="bg-white border border-[#E5E0D5] rounded-3xl p-8 max-w-md space-y-3 shadow-sm">
+            <span className="inline-block bg-amber-100 text-amber-800 text-[11px] font-bold px-3 py-1 rounded-full">
+              Pending Admin Verification
+            </span>
+            <h2 className="font-serif-display text-2xl font-bold text-[#1B4332]">
+              Awaiting Admin Approval
+            </h2>
+            <p className="text-xs text-[#5C6B63] leading-relaxed">
+              Your seller account (<strong>{currentUser.email}</strong>) has been submitted for verification. Once an Admin approves your account in <code>/admin</code>, you can sign in and upload products.
+            </p>
+            <div className="flex justify-center gap-3 pt-2">
+              <button
+                onClick={handleSignOut}
+                className="bg-[#1B4332] text-white text-xs font-bold px-5 py-2 rounded-full cursor-pointer"
+              >
+                Sign Out
+              </button>
+              <button
+                onClick={() => navigateRoute('/')}
+                className="border border-[#D8D3C8] bg-white text-xs font-bold px-5 py-2 rounded-full cursor-pointer"
+              >
+                Back to Website
+              </button>
+            </div>
+          </div>
         </div>
       );
     }
