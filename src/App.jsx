@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Header from './components/Header';
 import Storefront from './components/Storefront';
+import GalleryPage from './components/GalleryPage';
 import ProcurementDesk from './components/ProcurementDesk';
 import ProductDetailModal from './components/ProductDetailModal';
 import MakerPassModal from './components/MakerPassModal';
@@ -12,6 +13,7 @@ import SellerRegisterModal from './components/SellerRegisterModal';
 import { AuthModal, AdminLoginGate } from './components/AuthPages';
 import { TRANSLATIONS } from './data/translations';
 import { executeCollectiveReservation } from './utils/collectiveEngine';
+import { executePooledCheckout } from './utils/pooledEngine';
 import { INITIAL_CATEGORIES } from './data/ruralSetuData';
 import {
   supabase,
@@ -83,6 +85,7 @@ export default function App() {
   const [heroImageUrl, setHeroImageUrl] = usePersistentState('gs_hero_image', '');
 
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedPoolGroup, setSelectedPoolGroup] = useState(null);
   const [activeMakerPassId, setActiveMakerPassId] = useState(null);
   const [enquiryProduct, setEnquiryProduct] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -202,15 +205,15 @@ export default function App() {
     showToast('Exported GRAMSETU AI data!');
   };
 
-  const handleAddToCart = (product, qty = 1) => {
+  const handleAddToCart = (product, qty = 1, poolKey = null) => {
     setCart((prev) => {
       const existing = prev.find((i) => i.productId === product.id);
       if (existing) {
         return prev.map((i) =>
-          i.productId === product.id ? { ...i, qty: i.qty + qty } : i
+          i.productId === product.id ? { ...i, qty: i.qty + qty, poolKey: poolKey || i.poolKey } : i
         );
       }
-      return [...prev, { productId: product.id, qty }];
+      return [...prev, { productId: product.id, qty, poolKey }];
     });
     showToast(`Added ${qty} × ${product.title} to cart`);
   };
@@ -229,38 +232,31 @@ export default function App() {
     setCart((prev) => prev.filter((i) => i.productId !== productId));
   };
 
-  const handleCheckout = ({ buyerName, buyerPhone, address, paymentMethod, sellerGroups }) => {
-    const newOrders = sellerGroups.map((group) => {
-      const hasWholesale = group.items.some((i) => i.summary.isWholesale);
-      return {
-        id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
-        buyerName,
-        buyerPhone: buyerPhone || '',
-        deliveryAddress: address || '',
-        buyerType: hasWholesale ? 'B2B Wholesale' : 'B2C Retail',
-        createdAt: new Date().toISOString().slice(0, 10),
-        sellerId: group.seller?.id || 'SEL-DIRECT',
-        sellerName: group.seller?.shopName || 'Direct Producer',
-        items: group.items.map((i) => ({
-          productId: i.product.id,
-          title: i.product.title,
-          qty: i.summary.qty,
-          unitPrice: i.summary.unitPrice,
-          lineTotal: i.summary.totalPrice,
-        })),
-        total: group.subtotal,
-        paymentMethod,
-        status: 'Pending',
-      };
+  const handleCheckout = ({ buyerName, buyerPhone, address, paymentMethod }) => {
+    const res = executePooledCheckout({
+      cartItems: cart,
+      products,
+      sellers,
+      buyerName,
+      buyerPhone,
+      address,
+      paymentMethod,
     });
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
 
-    setOrders((prev) => [...newOrders, ...prev]);
-    upsertRows('orders', newOrders);
+    setProducts(res.updatedProducts);
+    upsertRows('products', res.updatedProducts);
+    setOrders((prev) => [...res.childOrders, ...prev]);
+    upsertRows('orders', res.childOrders);
+    setAuditLogs((prev) => [...res.auditEntries, ...prev]);
+    upsertRows('audit_logs', res.auditEntries);
     setCart([]);
     setActiveView('orders');
-    addAudit(buyerName, `Placed ${newOrders.length} checkout order(s)`);
     showToast(
-      `Placed ${newOrders.length} seller-specific order${newOrders.length > 1 ? 's' : ''}!`
+      `Order ${res.parentOrderId} placed across ${res.childOrders.length} seller shipment${res.childOrders.length > 1 ? 's' : ''}!`
     );
   };
 
@@ -791,13 +787,27 @@ export default function App() {
             setSearchQuery={setSearchQuery}
             wishlist={wishlist}
             onToggleWishlist={handleToggleWishlist}
-            onSelectProduct={setSelectedProduct}
+            onSelectProduct={(prod, grp = null) => {
+              setSelectedProduct(prod);
+              setSelectedPoolGroup(grp);
+            }}
             onQuickAdd={handleAddToCart}
             onOpenEnquiry={setEnquiryProduct}
             onOpenMakerPass={setActiveMakerPassId}
             onNavigateRoute={navigateRoute}
             heroOverlayOpacity={heroOverlayOpacity}
             heroImageUrl={heroImageUrl}
+          />
+        )}
+
+        {activeView === 'gallery' && (
+          <GalleryPage
+            products={products}
+            sellers={sellers}
+            onSelectProduct={(prod) => {
+              setSelectedProduct(prod);
+              setSelectedPoolGroup(null);
+            }}
           />
         )}
 
@@ -858,7 +868,11 @@ export default function App() {
       <ProductDetailModal
         product={selectedProduct}
         seller={sellers.find((s) => s.id === selectedProduct?.sellerId)}
-        onClose={() => setSelectedProduct(null)}
+        pooledGroup={selectedPoolGroup}
+        onClose={() => {
+          setSelectedProduct(null);
+          setSelectedPoolGroup(null);
+        }}
         onAddToCart={handleAddToCart}
         onOpenEnquiry={setEnquiryProduct}
       />

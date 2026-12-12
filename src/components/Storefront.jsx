@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import ProductVisual, { REAL_PHOTOS } from './ProductVisual';
 import { formatINR } from '../utils/pricing';
+import { groupPooledProducts } from '../utils/pooledEngine';
 
 export default function Storefront({
   t,
@@ -543,19 +544,20 @@ export default function Storefront({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {filteredProducts.map((product) => {
+            {groupPooledProducts(filteredProducts, sellers).map((group) => {
+              const product = group.primaryProduct;
               const seller = getSeller(product.sellerId);
               const isWished = wishlist.includes(product.id);
-              const availReady = (product.physicalStock ?? product.stock) - (product.reservedStock ?? 0);
+              const availReady = group.combinedAvailable;
               const availCap = (product.futureCapacity ?? 0) - (product.committedCapacity ?? 0);
 
               return (
                 <div
-                  key={product.id}
+                  key={group.poolKey}
                   className="bg-white border border-[#EAE5DA] rounded-2xl overflow-hidden flex flex-col card-hover animate-fade-up"
                 >
                   <div
-                    onClick={() => onSelectProduct(product)}
+                    onClick={() => onSelectProduct(product, group)}
                     className="relative h-44 cursor-pointer group overflow-hidden bg-[#F5F2EB]"
                   >
                     <ProductVisual
@@ -564,10 +566,16 @@ export default function Storefront({
                       alt={product.title}
                       className="group-hover:scale-105 transition-transform duration-300"
                     />
-                    {product.badge && (
-                      <span className="absolute top-3 left-3 bg-[#1B4332]/90 text-[#FDE68A] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-                        {product.badge}
+                    {group.isPooled ? (
+                      <span className="absolute top-3 left-3 bg-[#D97706] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                        Pooled · {group.sellerCount} Sellers
                       </span>
+                    ) : (
+                      product.badge && (
+                        <span className="absolute top-3 left-3 bg-[#1B4332]/90 text-[#FDE68A] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                          {product.badge}
+                        </span>
+                      )
                     )}
                     <button
                       onClick={(e) => {
@@ -589,7 +597,11 @@ export default function Storefront({
                       <div className="flex items-center justify-between text-[11px] text-[#5C6B63]">
                         <span className="flex items-center gap-1 truncate">
                           <MapPin className="w-3 h-3 text-[#D97706] shrink-0" />
-                          {seller ? `${seller.village}, ${seller.state}` : 'Rural India'}
+                          {group.isPooled
+                            ? `${group.sellerCount} Pooled Producers`
+                            : seller
+                            ? `${seller.village}, ${seller.state}`
+                            : 'Rural India'}
                         </span>
                         <span className="flex items-center gap-0.5 font-bold text-[#1A2421]">
                           <Star className="w-3 h-3 fill-[#F59E0B] text-[#F59E0B]" />
@@ -598,14 +610,16 @@ export default function Storefront({
                       </div>
 
                       <h3
-                        onClick={() => onSelectProduct(product)}
+                        onClick={() => onSelectProduct(product, group)}
                         className="mt-1 font-bold text-sm text-[#1A2421] hover:text-[#1B4332] cursor-pointer line-clamp-1"
                       >
                         {product.title}
                       </h3>
 
                       <div className="flex items-center justify-between text-[11px] text-[#5C6B63] mt-0.5">
-                        <span className="truncate">{seller?.name}</span>
+                        <span className="truncate">
+                          {group.isPooled ? `Parent ID: ${group.parentProductId}` : seller?.name}
+                        </span>
                         {product.makerPassId && (
                           <button
                             onClick={() => onOpenMakerPass(product.makerPassId)}
@@ -618,7 +632,7 @@ export default function Storefront({
 
                       <div className="flex gap-1.5 mt-2 text-[10px]">
                         <span className="bg-[#E8F3EC] text-[#1B4332] font-semibold px-2 py-0.5 rounded-full">
-                          Ready: {availReady}
+                          {group.isPooled ? `Combined Ready: ${availReady}` : `Ready: ${availReady}`}
                         </span>
                         {availCap > 0 && (
                           <span className="bg-[#FEF3C7] text-[#92400E] font-semibold px-2 py-0.5 rounded-full">
@@ -631,15 +645,15 @@ export default function Storefront({
                     <div className="pt-2 border-t border-[#F0ECE1] flex items-center justify-between gap-2">
                       <div>
                         <div className="text-base font-extrabold text-[#1B4332]">
-                          {formatINR(product.retailPrice)}
+                          {group.isPooled ? `From ${formatINR(group.minRetailPrice)}` : formatINR(product.retailPrice)}
                         </div>
                         <div className="text-[10px] font-semibold text-[#5C6B63]">
-                          Bulk ({product.minWholesaleQty}+): {formatINR(product.wholesalePrice)}
+                          Bulk ({product.minWholesaleQty}+): {formatINR(group.minWholesalePrice)}
                         </div>
                       </div>
 
                       <button
-                        onClick={() => onQuickAdd(product, 1)}
+                        onClick={() => onQuickAdd(product, 1, group.poolKey)}
                         className="bg-[#D97706] hover:bg-[#B45309] text-white p-2.5 rounded-full cursor-pointer btn-hover"
                         title={t.addToCart}
                       >

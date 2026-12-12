@@ -12,10 +12,12 @@ import {
 } from 'lucide-react';
 import ProductVisual from './ProductVisual';
 import { formatINR, getPricingSummary } from '../utils/pricing';
+import { allocatePooledQuantity } from '../utils/pooledEngine';
 
 export default function ProductDetailModal({
   product,
   seller,
+  pooledGroup = null,
   onClose,
   onAddToCart,
   onOpenEnquiry,
@@ -24,7 +26,11 @@ export default function ProductDetailModal({
 
   if (!product) return null;
 
+  const isPooled = pooledGroup?.isPooled;
+  const maxAvailable = isPooled ? pooledGroup.combinedAvailable : product.stock;
   const summary = getPricingSummary(product, qty);
+  const pooledAlloc = isPooled ? allocatePooledQuantity(pooledGroup.listings, qty) : null;
+  const displayTotal = isPooled ? pooledAlloc.totalPrice : summary.totalPrice;
   const presets = [1, 5, 10, 20, 50];
 
   return (
@@ -88,7 +94,7 @@ export default function ProductDetailModal({
                 <span>({product.reviewsCount} reviews)</span>
                 <span>·</span>
                 <span className="flex items-center gap-1 text-[#1B4332] font-semibold">
-                  <Package className="w-3.5 h-3.5" /> {product.stock} {product.unit}s in stock
+                  <Package className="w-3.5 h-3.5" /> {maxAvailable} {product.unit}s {isPooled ? `combined (${pooledGroup.sellerCount} sellers)` : 'in stock'}
                 </span>
               </div>
               <h2 className="font-serif-display text-2xl font-bold text-[#1B4332] mt-1">
@@ -153,13 +159,13 @@ export default function ProductDetailModal({
                     <input
                       type="number"
                       min={1}
-                      max={product.stock}
+                      max={Math.max(1, maxAvailable)}
                       value={qty}
-                      onChange={(e) => setQty(Math.max(1, Math.min(product.stock, Number(e.target.value) || 1)))}
+                      onChange={(e) => setQty(Math.max(1, Math.min(Math.max(1, maxAvailable), Number(e.target.value) || 1)))}
                       className="w-20 text-center border border-[#D8D3C8] rounded-lg py-1.5 text-sm font-bold outline-none focus:border-[#1B4332]"
                     />
                     <button
-                      onClick={() => setQty((q) => Math.min(product.stock, q + 1))}
+                      onClick={() => setQty((q) => Math.min(Math.max(1, maxAvailable), q + 1))}
                       className="w-8 h-8 rounded-lg border border-[#D8D3C8] font-bold hover:bg-[#EFECE4] cursor-pointer"
                     >
                       +
@@ -171,7 +177,7 @@ export default function ProductDetailModal({
                   {presets.map((p) => (
                     <button
                       key={p}
-                      onClick={() => setQty(Math.min(product.stock, p))}
+                      onClick={() => setQty(Math.min(Math.max(1, maxAvailable), p))}
                       className={`px-2.5 py-1 rounded-md text-xs font-bold border cursor-pointer transition-colors ${
                         qty === p
                           ? 'bg-[#D97706] text-white border-[#D97706]'
@@ -188,10 +194,12 @@ export default function ProductDetailModal({
               <div className="bg-[#E8F3EC] border border-[#B7DEC6] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="text-xs text-[#1B4332] font-semibold">
-                    Applied Price: {formatINR(summary.unitPrice)} / {product.unit} × {summary.qty}
+                    {isPooled
+                      ? `Pooled Allocation (${pooledAlloc.allocations.length} sellers) · ${pooledAlloc.totalAllocated} ${product.unit}s`
+                      : `Applied Price: ${formatINR(summary.unitPrice)} / ${product.unit} × ${summary.qty}`}
                   </div>
                   <div className="text-2xl font-extrabold text-[#1B4332]">
-                    {formatINR(summary.totalPrice)}
+                    {formatINR(displayTotal)}
                   </div>
                 </div>
 
@@ -212,19 +220,40 @@ export default function ProductDetailModal({
                   )
                 )}
               </div>
+              {/* Live Per-Seller Allocation Breakdown for Pooled Products */}
+              {isPooled && pooledAlloc && (
+                <div className="bg-[#FAF9F5] border border-[#E5E0D5] rounded-xl p-3 space-y-1.5 text-xs">
+                  <div className="font-bold text-[#1B4332]">
+                    Automatic Multi-Seller Allocation Breakdown
+                  </div>
+                  {pooledAlloc.allocations.map((a) => (
+                    <div key={a.product.id} className="flex justify-between text-[11px] text-[#43524B]">
+                      <span>
+                        {a.seller?.shopName || a.product.sellerId}: <strong>{a.allocatedQty} {product.unit}s</strong> @ {formatINR(a.unitPrice)} ({a.tierLabel})
+                      </span>
+                      <span className="font-bold text-[#1B4332]">{formatINR(a.lineTotal)}</span>
+                    </div>
+                  ))}
+                  {pooledAlloc.isPartial && (
+                    <div className="text-[11px] font-bold text-amber-800">
+                      Partial Fulfilment: {pooledAlloc.shortfall} {product.unit}s short of requested quantity.
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-3">
               <button
                 onClick={() => {
-                  onAddToCart(product, summary.qty);
+                  onAddToCart(product, summary.qty, pooledGroup?.poolKey);
                   onClose();
                 }}
                 className="flex-1 bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm py-3 px-5 rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 <ShoppingCart className="w-4 h-4" />
-                Add {summary.qty} {product.unit}s to Cart · {formatINR(summary.totalPrice)}
+                Add {summary.qty} {product.unit}s to Cart · {formatINR(displayTotal)}
               </button>
               <button
                 onClick={() => {

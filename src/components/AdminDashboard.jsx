@@ -17,10 +17,12 @@ import {
   Pencil,
   Trash2,
   Sliders,
+  Layers,
 } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 import { RevenueChart, RegionDonutChart, MiniCalendar } from './DashboardWidgets';
 import { formatINR } from '../utils/pricing';
+import { groupPooledProducts } from '../utils/pooledEngine';
 import ProductVisual from './ProductVisual';
 import AddProductForm from './AddProductForm';
 
@@ -77,6 +79,7 @@ export default function AdminDashboard({
     { id: 'approvals', label: 'Seller Approvals', icon: UserCheck, badge: pendingSellers.length },
     { id: 'categories', label: 'Manage Categories', icon: FolderKanban },
     { id: 'products', label: 'All Products', icon: Package },
+    { id: 'pooled', label: 'Pooled Inventory', icon: Layers },
     { id: 'orders', label: 'Orders & Shipments', icon: ShoppingBag },
     { id: 'enquiries', label: 'Wholesale Enquiries', icon: MessageSquare },
     { id: 'settings', label: 'Hero & Site Settings', icon: Sliders },
@@ -801,6 +804,44 @@ export default function AdminDashboard({
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {activeSection === 'pooled' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Pooled Multi-Seller Inventory Monitor</h2>
+            <p className="text-xs text-slate-500">
+              Standardized products grouped by Parent ID, category, unit & grade across opted-in sellers
+            </p>
+          </div>
+          <div className="space-y-3">
+            {groupPooledProducts(products, sellers).map((grp) => (
+              <div key={grp.poolKey} className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-bold text-sm text-slate-900">{grp.primaryProduct.title}</span>
+                    <span className="ml-2 text-[10px] font-bold bg-[#E8F3EC] text-[#1B4332] px-2 py-0.5 rounded-full">
+                      {grp.isPooled ? `Pooled · ${grp.sellerCount} Sellers` : 'Single Seller'}
+                    </span>
+                  </div>
+                  <div className="font-extrabold text-[#1B4332]">
+                    Combined Available: {grp.combinedAvailable} {grp.primaryProduct.unit}s
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {grp.listings.map((l) => (
+                    <div key={l.id} className="bg-white border border-slate-200 rounded-lg p-2.5 flex justify-between">
+                      <span className="truncate font-semibold">{l.seller?.shopName || l.sellerId}</span>
+                      <span className="text-[#1B4332] font-bold shrink-0">
+                        {l.availableStock} avail · {formatINR(l.retailPrice)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

@@ -1,0 +1,163 @@
+import React, { useState } from 'react';
+import { Camera, Store, Package, MapPin } from 'lucide-react';
+import ProductVisual, { REAL_PHOTOS } from './ProductVisual';
+import { formatINR } from '../utils/pricing';
+
+const SELLER_SHOWCASE_PHOTOS = [
+  REAL_PHOTOS.weaverLoom,
+  REAL_PHOTOS.artisanHero,
+  REAL_PHOTOS.saree,
+  REAL_PHOTOS.bamboo,
+  REAL_PHOTOS.spices,
+  REAL_PHOTOS.grains,
+];
+
+export default function GalleryPage({
+  products,
+  sellers,
+  onSelectProduct,
+}) {
+  const [filter, setFilter] = useState('all'); // 'all' | 'products' | 'sellers'
+
+  const productTiles = products.map((p) => {
+    const seller = sellers.find((s) => s.id === p.sellerId);
+    return {
+      id: `p-${p.id}`,
+      kind: 'product',
+      title: p.title,
+      subtitle: `${formatINR(p.retailPrice)} · ${seller?.state || 'Rural India'}`,
+      imageUrl: p.imageUrl,
+      visualType: p.visualType,
+      product: p,
+    };
+  });
+
+  const sellerTiles = sellers
+    .filter((s) => s.status === 'approved')
+    .map((s, idx) => ({
+      id: `s-${s.id}`,
+      kind: 'seller',
+      title: s.shopName,
+      subtitle: `${s.name} · ${s.village ? s.village + ', ' : ''}${s.state}`,
+      imageUrl: s.imageUrl || SELLER_SHOWCASE_PHOTOS[idx % SELLER_SHOWCASE_PHOTOS.length],
+      visualType: 'saree',
+      seller: s,
+    }));
+
+  const combined =
+    filter === 'products'
+      ? productTiles
+      : filter === 'sellers'
+      ? sellerTiles
+      : [...sellerTiles, ...productTiles];
+
+  // Split into 3 staggered rows like the reference gallery UI
+  const row1 = combined.filter((_, i) => i % 3 === 0);
+  const row2 = combined.filter((_, i) => i % 3 === 1);
+  const row3 = combined.filter((_, i) => i % 3 === 2);
+
+  const renderTile = (tile) => (
+    <div
+      key={tile.id}
+      onClick={() => tile.product && onSelectProduct && onSelectProduct(tile.product)}
+      className={`group relative w-36 h-36 sm:w-44 sm:h-44 rounded-3xl overflow-hidden shrink-0 border border-white/15 bg-[#1B4332] shadow-lg transition-all duration-300 hover:scale-105 hover:z-20 hover:border-[#FBBF24] ${
+        tile.product ? 'cursor-pointer' : ''
+      }`}
+    >
+      <ProductVisual
+        type={tile.visualType}
+        imageUrl={tile.imageUrl}
+        alt={tile.title}
+        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#143326]/95 via-[#143326]/20 to-transparent opacity-85 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+        <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-[#FDE68A]">
+          {tile.kind === 'seller' ? (
+            <>
+              <Store className="w-2.5 h-2.5" /> Verified Seller
+            </>
+          ) : (
+            <>
+              <Package className="w-2.5 h-2.5" /> Product
+            </>
+          )}
+        </span>
+        <div className="text-xs font-bold text-white line-clamp-1 mt-0.5">
+          {tile.title}
+        </div>
+        <div className="text-[10px] text-[#D1FAE5] flex items-center gap-1 truncate">
+          <MapPin className="w-2.5 h-2.5 text-[#FBBF24] shrink-0" />
+          {tile.subtitle}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="bg-[#143326] text-white min-h-[82vh] py-12 overflow-hidden relative animate-fade-up">
+      {/* Header & Filter Pills */}
+      <div className="max-w-6xl mx-auto px-4 mb-10 flex flex-wrap items-center justify-between gap-4 relative z-20">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A] bg-white/10 px-3 py-1 rounded-full border border-white/15">
+            <Camera className="w-3.5 h-3.5" />
+            RuralSetu Visual Showcase
+          </span>
+          <h1 className="font-serif-display text-3xl sm:text-4xl font-bold text-white mt-2">
+            Artisan &amp; Product Gallery
+          </h1>
+          <p className="text-xs text-[#D1FAE5] mt-1">
+            Explore verified rural producers, SHGs, and authentic crafts across India.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2 bg-[#1B4332] p-1.5 rounded-full border border-white/15">
+          {[
+            { id: 'all', label: `All (${sellerTiles.length + productTiles.length})` },
+            { id: 'sellers', label: `Sellers (${sellerTiles.length})` },
+            { id: 'products', label: `Products (${productTiles.length})` },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setFilter(tab.id)}
+              className={`px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                filter === tab.id
+                  ? 'bg-[#D97706] text-white'
+                  : 'text-[#D1FAE5] hover:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 3 Staggered Horizontal Mosaic Rows with Side Vignette Fade (matching reference UI) */}
+      <div className="relative">
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-[#143326] to-transparent z-10" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-[#143326] to-transparent z-10" />
+
+        {combined.length === 0 ? (
+          <div className="max-w-md mx-auto text-center py-16 text-xs text-[#D1FAE5]">
+            No seller or product photos in the database yet. Add products in <code>/seller</code> or <code>/admin</code> to populate the gallery.
+          </div>
+        ) : (
+          <div className="space-y-5 px-4">
+            <div className="flex gap-4 overflow-x-auto pb-1 -ml-6 sm:-ml-10">
+              {row1.map(renderTile)}
+            </div>
+            {row2.length > 0 && (
+              <div className="flex gap-4 overflow-x-auto pb-1 ml-4 sm:ml-10">
+                {row2.map(renderTile)}
+              </div>
+            )}
+            {row3.length > 0 && (
+              <div className="flex gap-4 overflow-x-auto pb-1 -ml-3 sm:-ml-4">
+                {row3.map(renderTile)}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

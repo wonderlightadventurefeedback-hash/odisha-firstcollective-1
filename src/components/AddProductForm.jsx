@@ -23,6 +23,10 @@ export default function AddProductForm({
   const [superBulkPrice, setSuperBulkPrice] = useState(
     initialProduct?.pricingTiers?.[initialProduct.pricingTiers.length - 1]?.price ?? 210
   );
+  const [parentProductId, setParentProductId] = useState(initialProduct?.parentProductId || '');
+  const [variety, setVariety] = useState(initialProduct?.variety || '');
+  const [grade, setGrade] = useState(initialProduct?.grade || 'Standard A');
+  const [pooledOptIn, setPooledOptIn] = useState(initialProduct?.pooledOptIn ?? true);
   const [description, setDescription] = useState(initialProduct?.description || '');
 
   const [imageUrl, setImageUrl] = useState(initialProduct?.imageUrl || '');
@@ -78,6 +82,10 @@ export default function AddProductForm({
       reviewsCount: initialProduct?.reviewsCount ?? 0,
       visualType: cat?.visualType || 'bamboo',
       imageUrl,
+      parentProductId: parentProductId.trim(),
+      variety: variety.trim(),
+      grade: grade.trim(),
+      pooledOptIn,
       description:
         description || `Rural product listed directly to GRAMSETU AI database.`,
       pricingTiers: [
@@ -262,6 +270,50 @@ export default function AddProductForm({
             className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
           />
         </div>
+        <div className="sm:col-span-2 p-3.5 rounded-xl bg-[#E8F3EC]/60 border border-[#CBE2D3] space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-[#1B4332]">Multi-Seller Pooled Inventory Settings</span>
+            <label className="flex items-center gap-1.5 font-semibold text-[#1B4332] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={pooledOptIn}
+                onChange={(e) => setPooledOptIn(e.target.checked)}
+                className="accent-[#1B4332]"
+              />
+              Opt-in to Pooled Fulfillment
+            </label>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-2.5">
+            <div>
+              <label className="font-semibold text-[#43524B]">Standardized Parent ID</label>
+              <input
+                value={parentProductId}
+                onChange={(e) => setParentProductId(e.target.value)}
+                placeholder="e.g., STD-RICE-KALA"
+                className="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="font-semibold text-[#43524B]">Variety / Spec</label>
+              <input
+                value={variety}
+                onChange={(e) => setVariety(e.target.value)}
+                placeholder="e.g., Heirloom Organic"
+                className="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="font-semibold text-[#43524B]">Quality Grade</label>
+              <input
+                value={grade}
+                onChange={(e) => setGrade(e.target.value)}
+                placeholder="e.g., Grade A"
+                className="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl"
+              />
+            </div>
+          </div>
+        </div>
+
         <div className="sm:col-span-2">
           <label className="font-semibold text-slate-700">Description</label>
           <textarea

@@ -52,6 +52,10 @@ create table if not exists products (
 );
 
 alter table products add column if not exists "imageUrl" text;
+alter table products add column if not exists "parentProductId" text;
+alter table products add column if not exists variety text;
+alter table products add column if not exists grade text;
+alter table products add column if not exists "pooledOptIn" boolean default true;
 
 create table if not exists rfqs (
   id text primary key,

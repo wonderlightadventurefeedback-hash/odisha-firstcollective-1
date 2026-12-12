@@ -156,6 +156,7 @@ export default function Header({
                 { id: 'home', label: 'Home' },
                 { id: 'procurement', label: 'Procurement RFQ' },
                 { id: 'products', label: 'Explore Products' },
+                { id: 'gallery', label: 'Gallery' },
                 { id: 'orders', label: 'Orders' },
               ].map((item) => {
                 const active = activeView === item.id;
