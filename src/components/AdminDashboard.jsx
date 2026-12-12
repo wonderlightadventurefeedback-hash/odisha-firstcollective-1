@@ -55,8 +55,10 @@ export default function AdminDashboard({
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showCatModal, setShowCatModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingCategory, setEditingCategory] = useState(null);
+  const [productCatFilter, setProductCatFilter] = useState('all');
   const [catName, setCatName] = useState('');
   const [catSub, setCatSub] = useState('');
   const [sellerCatFilter, setSellerCatFilter] = useState('All');
@@ -103,6 +105,7 @@ export default function AdminDashboard({
     }
     setCatName('');
     setCatSub('');
+    setShowCatModal(false);
   };
 
   const filteredOrders = orders.filter((o) => {
@@ -591,48 +594,27 @@ export default function AdminDashboard({
         <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 w-full animate-fade-up">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Manage Marketplace Categories</h2>
-              <p className="text-xs text-slate-500">Full-page category directory synced with Supabase</p>
+              <h2 className="text-lg font-bold text-slate-900">
+                Manage Marketplace Categories ({categories.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                Click + Add Category to create a new category or edit existing ones
+              </p>
             </div>
-            <span className="text-xs font-bold bg-[#E8F3EC] text-[#1B4332] px-3 py-1 rounded-full">
-              {categories.length} Categories
-            </span>
-          </div>
-          <form onSubmit={handleAddCat} className="grid sm:grid-cols-12 gap-3 text-xs">
-            <input
-              required
-              value={catName}
-              onChange={(e) => setCatName(e.target.value)}
-              placeholder="New category name (e.g., Tribal Metalwork)"
-              className="sm:col-span-5 px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332]"
-            />
-            <input
-              value={catSub}
-              onChange={(e) => setCatSub(e.target.value)}
-              placeholder="Subcategories (e.g., Dhokra, brassware)"
-              className="sm:col-span-5 px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none"
-            />
             <button
-              type="submit"
-              className="sm:col-span-2 bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-5 py-2.5 rounded-xl cursor-pointer"
-            >
-              {editingCategory ? 'Update Category' : '+ Add Category'}
-            </button>
-          </form>
-          {editingCategory && (
-            <button
-              type="button"
               onClick={() => {
                 setEditingCategory(null);
                 setCatName('');
                 setCatSub('');
+                setShowCatModal(true);
               }}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-900 cursor-pointer"
+              className="bg-[#1B4332] hover:bg-[#143326] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
-              Cancel editing category
+              <Plus className="w-4 h-4" /> Add Category
             </button>
-          )}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {categories.map((c) => (
               <div key={c.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between gap-2 card-hover">
                 <div className="min-w-0">
@@ -645,6 +627,7 @@ export default function AdminDashboard({
                       setEditingCategory(c);
                       setCatName(c.name);
                       setCatSub(c.subtitle || '');
+                      setShowCatModal(true);
                     }}
                     className="p-1.5 rounded-lg bg-white border border-slate-200 hover:border-[#1B4332] text-[#1B4332] cursor-pointer"
                     title="Edit Category"
@@ -662,34 +645,96 @@ export default function AdminDashboard({
               </div>
             ))}
           </div>
+
+          {showCatModal && (
+            <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl relative animate-fade-up">
+                <button
+                  onClick={() => {
+                    setShowCatModal(false);
+                    setEditingCategory(null);
+                  }}
+                  className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+                <h3 className="text-base font-bold text-slate-900">
+                  {editingCategory ? `Edit Category (${editingCategory.name})` : 'Add New Category'}
+                </h3>
+                <form onSubmit={handleAddCat} className="space-y-3 text-xs">
+                  <div>
+                    <label className="font-semibold text-slate-700">Category Name</label>
+                    <input
+                      required
+                      value={catName}
+                      onChange={(e) => setCatName(e.target.value)}
+                      placeholder="e.g., Tribal Metalwork"
+                      className="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332]"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-slate-700">Subcategories / Description</label>
+                    <input
+                      value={catSub}
+                      onChange={(e) => setCatSub(e.target.value)}
+                      placeholder="e.g., Dhokra, brassware"
+                      className="w-full mt-1 px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full bg-[#1B4332] hover:bg-[#143326] text-white font-bold py-2.5 rounded-xl cursor-pointer"
+                  >
+                    {editingCategory ? 'Update Category' : 'Create Category'}
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {activeSection === 'products' && (
         <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 animate-fade-up">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">All Marketplace Products ({products.length})</h2>
-              <p className="text-xs text-slate-500">Add, edit, or delete products synced with Supabase</p>
+              <h2 className="text-lg font-bold text-slate-900">
+                All Marketplace Products ({products.filter((p) => productCatFilter === 'all' || p.categoryId === productCatFilter).length})
+              </h2>
+              <p className="text-xs text-slate-500">Filter by category or add, edit, and delete products</p>
             </div>
-            <button
-              onClick={() => {
-                setEditingProduct(null);
-                setShowAddModal(true);
-              }}
-              className="bg-[#1B4332] hover:bg-[#143326] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
-            >
-              <Plus className="w-4 h-4" /> Add Product
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <select
+                value={productCatFilter}
+                onChange={(e) => setProductCatFilter(e.target.value)}
+                className="text-xs border border-slate-200 rounded-xl px-3 py-2.5 bg-slate-50 font-semibold text-slate-700 outline-none cursor-pointer"
+              >
+                <option value="all">All Categories</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+              <button
+                onClick={() => {
+                  setEditingProduct(null);
+                  setShowAddModal(true);
+                }}
+                className="bg-[#1B4332] hover:bg-[#143326] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Plus className="w-4 h-4" /> Add Product
+              </button>
+            </div>
           </div>
 
-          {products.length === 0 ? (
+          {products.filter((p) => productCatFilter === 'all' || p.categoryId === productCatFilter).length === 0 ? (
             <div className="p-10 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-500">
-              No products in database yet. Click <strong>+ Add Product</strong> at the top right.
+              No products found in this category.
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {products.map((p) => (
+              {products
+                .filter((p) => productCatFilter === 'all' || p.categoryId === productCatFilter)
+                .map((p) => (
                 <div key={p.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex gap-3 items-center justify-between card-hover">
                   <div className="flex gap-3 items-center min-w-0">
                     <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-white">
