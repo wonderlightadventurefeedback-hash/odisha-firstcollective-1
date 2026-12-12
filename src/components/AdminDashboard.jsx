@@ -815,26 +815,30 @@ export default function AdminDashboard({
               Standardized products grouped by Parent ID, category, unit & grade across opted-in sellers
             </p>
           </div>
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {groupPooledProducts(products, sellers).map((grp) => (
-              <div key={grp.poolKey} className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="font-bold text-sm text-slate-900">{grp.primaryProduct.title}</span>
-                    <span className="ml-2 text-[10px] font-bold bg-[#E8F3EC] text-[#1B4332] px-2 py-0.5 rounded-full">
-                      {grp.isPooled ? `Pooled · ${grp.sellerCount} Sellers` : 'Single Seller'}
+              <div key={grp.poolKey} className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-col justify-between space-y-3 card-hover">
+                <div className="space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-bold text-sm text-slate-900 line-clamp-1">
+                      {grp.primaryProduct.title}
+                    </span>
+                    <span className="text-[10px] font-bold bg-[#E8F3EC] text-[#1B4332] px-2 py-0.5 rounded-full shrink-0">
+                      {grp.isPooled ? `${grp.sellerCount} Sellers` : 'Single'}
                     </span>
                   </div>
-                  <div className="font-extrabold text-[#1B4332]">
+                  <div className="text-[11px] font-extrabold text-[#1B4332]">
                     Combined Available: {grp.combinedAvailable} {grp.primaryProduct.unit}s
                   </div>
                 </div>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                <div className="space-y-1.5 pt-2 border-t border-slate-200/80">
                   {grp.listings.map((l) => (
-                    <div key={l.id} className="bg-white border border-slate-200 rounded-lg p-2.5 flex justify-between">
-                      <span className="truncate font-semibold">{l.seller?.shopName || l.sellerId}</span>
+                    <div key={l.id} className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex justify-between gap-2 text-[11px]">
+                      <span className="truncate font-semibold text-slate-700">
+                        {l.seller?.shopName || l.sellerId}
+                      </span>
                       <span className="text-[#1B4332] font-bold shrink-0">
-                        {l.availableStock} avail · {formatINR(l.retailPrice)}
+                        {l.availableStock} · {formatINR(l.retailPrice)}
                       </span>
                     </div>
                   ))}
