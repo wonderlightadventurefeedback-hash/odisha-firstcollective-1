@@ -85,7 +85,7 @@ export default function AdminDashboard({
 
   const menuItems = [
     { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
-    { id: 'rfqs', label: 'Bulk RFQs (Buyer)', icon: Layers, badge: pendingRfqsCount },
+    { id: 'rfqs', label: 'Bulk Orders & RFQs', icon: Layers, badge: pendingRfqsCount },
     { id: 'approvals', label: 'Seller Approvals', icon: UserCheck, badge: pendingSellers.length },
     { id: 'categories', label: 'Manage Categories', icon: FolderKanban },
     { id: 'products', label: 'All Products', icon: Package },

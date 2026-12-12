@@ -75,6 +75,9 @@ create table if not exists rfqs (
   "createdAt" text
 );
 
+alter table rfqs add column if not exists "productId" text;
+alter table rfqs add column if not exists "parentProductId" text;
+
 create table if not exists offers (
   id text primary key,
   "rfqId" text references rfqs(id),

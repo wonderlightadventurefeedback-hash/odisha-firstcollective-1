@@ -429,6 +429,55 @@ export default function App() {
     showToast(`Sub-order ${subOrderId} updated to ${status}`);
   };
 
+  const handlePlaceBulkOrder = (rfq) => {
+    const matches = matchSuppliersForRfq(rfq, products, sellers);
+    let remaining = Number(rfq.quantity || 0);
+    const autoOffers = [];
+
+    for (const m of matches) {
+      if (remaining <= 0) break;
+      const takeReady = Math.min(remaining, m.availableReady);
+      const takeFuture = Math.min(remaining - takeReady, m.availableFuture);
+      const totalTake = takeReady + takeFuture;
+      if (totalTake <= 0) continue;
+
+      autoOffers.push({
+        id: `OFF-${Math.floor(100 + Math.random() * 900)}`,
+        rfqId: rfq.id,
+        sellerId: m.seller.id,
+        productId: m.product.id,
+        readyQty: takeReady,
+        futureQty: takeFuture,
+        offeredQty: totalTake,
+        ratePerUnit: Number(m.product.wholesalePrice || m.product.retailPrice),
+        dispatchDate: rfq.deadline,
+        sampleStatus: 'Pending',
+        selected: true,
+        status: 'Buyer Ordered',
+        isSample: false,
+      });
+      remaining -= totalTake;
+    }
+
+    if (autoOffers.length > 0) {
+      setOffers((prev) => [...autoOffers, ...prev]);
+      upsertRows('offers', autoOffers);
+    }
+
+    setRfqs((prev) =>
+      prev.map((r) => {
+        if (r.id === rfq.id) {
+          const updated = { ...r, status: 'Order Placed (Pending Admin)' };
+          upsertRow('rfqs', updated);
+          return updated;
+        }
+        return r;
+      })
+    );
+    addAudit(rfq.buyerName, `Placed Bulk Order for ${rfq.id} — awaiting Admin confirmation`);
+    showToast(`Bulk Order placed for ${rfq.id}! Admin can now confirm & send to sellers in /admin.`);
+  };
+
   const handleAdminConfirmRfq = (rfq) => {
     let rfqOffers = offers.filter((o) => o.rfqId === rfq.id && o.selected);
     if (rfqOffers.length === 0) {
@@ -1024,6 +1073,7 @@ export default function App() {
             onCreateRfq={handleCreateRfq}
             onToggleOfferSelection={handleToggleOfferSelection}
             onExecuteReservation={handleExecuteReservation}
+            onPlaceBulkOrder={handlePlaceBulkOrder}
             onOpenMakerPass={setActiveMakerPassId}
             onUpdateSubOrderQc={handleUpdateSubOrderQc}
           />

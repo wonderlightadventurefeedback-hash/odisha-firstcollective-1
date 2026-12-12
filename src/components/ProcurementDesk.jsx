@@ -29,6 +29,7 @@ export default function ProcurementDesk({
   onCreateRfq,
   onToggleOfferSelection,
   onExecuteReservation,
+  onPlaceBulkOrder,
   onOpenMakerPass,
   onUpdateSubOrderQc,
 }) {
@@ -358,10 +359,30 @@ export default function ProcurementDesk({
                 </div>
               </div>
 
-              {/* Offers Table */}
+              {/* Offers Table OR Buyer Place Bulk Order from Estimated Match */}
               {rfqOffers.length === 0 ? (
-                <div className="bg-[#FAF9F5] border border-[#EAE5DA] rounded-xl p-6 text-center text-xs text-[#5C6B63]">
-                  No supplier offers submitted for this RFQ yet. Matched suppliers on the right can submit offers from the Seller Portal (`/seller`).
+                <div className="bg-[#FAF9F5] border border-[#EAE5DA] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+                  <div>
+                    <div className="font-bold text-[#1B4332]">
+                      {matchedSuppliers.length} Eligible Producer(s) Matched · Est. Rate {formatINR(displayAvgRate)}/{activeRfq.unit}
+                    </div>
+                    <div className="text-[#5C6B63] mt-0.5">
+                      Interested in this budget &amp; product? Place your Bulk Order now for Admin confirmation &amp; seller dispatch.
+                    </div>
+                  </div>
+                  {onPlaceBulkOrder && (
+                    <button
+                      disabled={matchedSuppliers.length === 0 || activeRfq.status === 'Order Placed (Pending Admin)' || activeRfq.status === 'Confirmed & Sent to Sellers'}
+                      onClick={() => onPlaceBulkOrder(activeRfq)}
+                      className="bg-[#D97706] hover:bg-[#B45309] disabled:bg-slate-300 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer shrink-0 btn-hover"
+                    >
+                      {activeRfq.status === 'Order Placed (Pending Admin)'
+                        ? 'Order Placed · Pending Admin ✓'
+                        : activeRfq.status === 'Confirmed & Sent to Sellers'
+                        ? 'Confirmed & Sent to Sellers ✓'
+                        : `Place Bulk Order (${formatINR(displayAvgRate * activeRfq.quantity)})`}
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
