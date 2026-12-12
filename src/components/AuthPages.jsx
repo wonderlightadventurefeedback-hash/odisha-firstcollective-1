@@ -17,7 +17,7 @@ import {
   signInWithEmail,
   signUpWithEmail,
   signInWithGoogle,
-  fetchUserProfile,
+  fetchOrCreateProfile,
   signOutUser,
 } from '../utils/supabaseClient';
 
@@ -771,7 +771,7 @@ export function AdminLoginGate({
       return;
     }
     if (data?.user) {
-      const prof = await fetchUserProfile(data.user.id);
+      const prof = await fetchOrCreateProfile(data.user, 'buyer');
       if (!prof || prof.role !== 'admin') {
         await signOutUser();
         setLoading(false);
