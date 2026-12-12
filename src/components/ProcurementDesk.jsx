@@ -65,6 +65,26 @@ export default function ProcurementDesk({
     ? calculateOfferAggregation(rfqOffers, activeRfq.quantity)
     : { selectedCount: 0, totalConfirmedQty: 0, totalValue: 0, weightedAvgRate: 0, shortfall: 0 };
 
+  // Fallback estimated weighted average from matched suppliers when offers haven't been submitted yet
+  const estimatedMatchAvg = (() => {
+    if (!activeRfq || matchedSuppliers.length === 0) return 0;
+    let rem = Number(activeRfq.quantity || 0);
+    let val = 0;
+    let qty = 0;
+    for (const m of matchedSuppliers) {
+      if (rem <= 0) break;
+      const take = Math.min(rem, m.availableReady + m.availableFuture);
+      if (take > 0) {
+        val += take * Number(m.product.wholesalePrice || m.product.retailPrice || 0);
+        qty += take;
+        rem -= take;
+      }
+    }
+    return qty > 0 ? val / qty : 0;
+  })();
+
+  const displayAvgRate = agg.weightedAvgRate > 0 ? agg.weightedAvgRate : estimatedMatchAvg;
+
   const handleCreateRfq = (e) => {
     e.preventDefault();
     if (!chosenProduct) return;
@@ -305,7 +325,7 @@ export default function ProcurementDesk({
                 : 'bg-white text-[#43524B] border-[#E2DDD2] hover:border-[#1B4332]'
             }`}
           >
-            {r.id}: {r.title} ({r.quantity} {r.unit}s)
+            {r.id}: {r.title}
           </button>
         ))}
       </div>
@@ -328,9 +348,11 @@ export default function ProcurementDesk({
                   </div>
                 </div>
                 <div className="text-right text-xs">
-                  <div className="text-[#5C6B63]">Weighted Avg Rate</div>
+                  <div className="text-[#5C6B63]">
+                    {agg.weightedAvgRate > 0 ? 'Weighted Avg Rate' : 'Estimated Weighted Avg'}
+                  </div>
                   <div className="text-lg font-extrabold text-[#1B4332]">
-                    {formatINR(agg.weightedAvgRate)} / {activeRfq.unit}
+                    {formatINR(displayAvgRate)} / {activeRfq.unit}
                   </div>
                 </div>
               </div>

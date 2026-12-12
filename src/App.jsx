@@ -13,7 +13,7 @@ import AdminDashboard from './components/AdminDashboard';
 import SellerRegisterModal from './components/SellerRegisterModal';
 import { AuthModal, AdminLoginGate, CompleteProfileModal } from './components/AuthPages';
 import { TRANSLATIONS } from './data/translations';
-import { executeCollectiveReservation } from './utils/collectiveEngine';
+import { executeCollectiveReservation, matchSuppliersForRfq } from './utils/collectiveEngine';
 import { executePooledCheckout } from './utils/pooledEngine';
 import { INITIAL_CATEGORIES } from './data/ruralSetuData';
 import {
@@ -297,8 +297,44 @@ export default function App() {
   const handleCreateRfq = (newRfq) => {
     setRfqs((prev) => [newRfq, ...prev]);
     upsertRow('rfqs', newRfq);
-    addAudit(newRfq.buyerName, `Created ${newRfq.id}: ${newRfq.quantity} ${newRfq.unit}s`);
-    showToast(`Published ${newRfq.id} — matched eligible producers!`);
+
+    // Automatically generate initial supplier offers from matched sellers so Weighted Avg Rate is live immediately
+    const matches = matchSuppliersForRfq(newRfq, products, sellers);
+    let remaining = Number(newRfq.quantity || 0);
+    const autoOffers = [];
+
+    for (const m of matches) {
+      if (remaining <= 0) break;
+      const takeReady = Math.min(remaining, m.availableReady);
+      const takeFuture = Math.min(remaining - takeReady, m.availableFuture);
+      const totalTake = takeReady + takeFuture;
+      if (totalTake <= 0) continue;
+
+      autoOffers.push({
+        id: `OFF-${Math.floor(100 + Math.random() * 900)}`,
+        rfqId: newRfq.id,
+        sellerId: m.seller.id,
+        productId: m.product.id,
+        readyQty: takeReady,
+        futureQty: takeFuture,
+        offeredQty: totalTake,
+        ratePerUnit: Number(m.product.wholesalePrice || m.product.retailPrice),
+        dispatchDate: newRfq.deadline,
+        sampleStatus: 'Pending',
+        selected: true,
+        status: 'Offer Received',
+        isSample: false,
+      });
+      remaining -= totalTake;
+    }
+
+    if (autoOffers.length > 0) {
+      setOffers((prev) => [...autoOffers, ...prev]);
+      upsertRows('offers', autoOffers);
+    }
+
+    addAudit(newRfq.buyerName, `Created ${newRfq.id}: ${newRfq.quantity} ${newRfq.unit}s (${autoOffers.length} matched offers)`);
+    showToast(`Published ${newRfq.id} with ${autoOffers.length} matched supplier offer(s)!`);
   };
 
   const handleToggleOfferSelection = (offerId) => {
