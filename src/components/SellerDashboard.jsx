@@ -10,6 +10,7 @@ import {
   Mic,
   Plus,
   X,
+  Layers,
 } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 import { RevenueChart } from './DashboardWidgets';
@@ -66,7 +67,8 @@ export default function SellerDashboard({
   const menuItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'products', label: 'All Products', icon: Package, badge: sellerProducts.length },
-    { id: 'orders', label: 'Orders', icon: Truck, badge: sellerOrders.length + sellerSubOrders.length },
+    { id: 'bulk-orders', label: 'Bulk Orders', icon: Layers, badge: sellerSubOrders.length },
+    { id: 'orders', label: 'Retail Orders', icon: Truck, badge: sellerOrders.length },
     { id: 'costbook', label: 'FairShare CostBook', icon: Calculator },
     { id: 'voicesetu', label: 'VoiceSetu AI', icon: Mic },
     { id: 'profile', label: 'Store Profile', icon: Store },
@@ -207,6 +209,55 @@ export default function SellerDashboard({
                         Bulk {formatINR(p.wholesalePrice)}
                       </span>
                     </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Dedicated Seller Bulk Orders Section */}
+      {activeSection === 'bulk-orders' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">
+              Bulk Orders Assigned to You ({sellerSubOrders.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              Admin-confirmed collective bulk orders showing your allocated units and shared delivery details.
+            </p>
+          </div>
+          {sellerSubOrders.length === 0 ? (
+            <p className="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl">
+              No bulk orders assigned yet. Once Admin clicks &quot;Confirm Seller Order&quot; in /admin, your allocation appears here.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {sellerSubOrders.map((sub) => (
+                <div key={sub.id} className="p-4 rounded-xl bg-[#EFFAF3] border border-[#CBE2D3] flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="space-y-0.5">
+                    <div className="font-bold text-[#1B4332]">
+                      {sub.id} (Main Order: {sub.mainOrderId}) · {sub.productTitle}
+                    </div>
+                    <div className="text-slate-600">
+                      Your Contribution: <strong>{sub.qty} {sub.unit}s</strong> ({sub.readyQty} ready + {sub.futureQty} future) @ {formatINR(sub.ratePerUnit)}/{sub.unit}
+                    </div>
+                    <div className="text-slate-600">
+                      Shared Delivery: <strong>{sub.deliveryLocation || 'Bhubaneswar, Odisha'}</strong> · Dispatch by: <strong>{sub.dispatchDate}</strong>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-extrabold text-[#1B4332] text-sm">{formatINR(sub.lineTotal)}</span>
+                    <select
+                      value={sub.status}
+                      onChange={(e) => onUpdateSubOrderStatus && onUpdateSubOrderStatus(sub.id, e.target.value)}
+                      className="border border-[#B7DEC6] rounded-lg px-2.5 py-1.5 bg-white font-semibold cursor-pointer"
+                    >
+                      {['Confirmed / Reserved', 'In Production', 'Quality Check', 'Dispatched', 'Delivered'].map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               ))}

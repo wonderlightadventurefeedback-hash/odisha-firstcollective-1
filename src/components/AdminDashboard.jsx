@@ -73,6 +73,7 @@ export default function AdminDashboard({
   const [catSub, setCatSub] = useState('');
   const [sellerCatFilter, setSellerCatFilter] = useState('All');
   const [rejectReasons, setRejectReasons] = useState({});
+  const [expandedBulkId, setExpandedBulkId] = useState(null);
 
   const pendingSellers = sellers.filter((s) => s.status === 'pending');
   const approvedSellers = sellers.filter((s) => s.status === 'approved');
@@ -473,12 +474,55 @@ export default function AdminDashboard({
                   r.status === 'Confirmed & Sent to Sellers' ||
                   r.status === 'Confirmed / Reserved';
                 const isApproved = r.status === 'Approved (Ready to Transfer)';
+                const isExpanded = expandedBulkId === r.id;
+
+                // Compute seller contribution breakdown from offers or matched sellers
+                const contribList =
+                  rfqOffers.length > 0
+                    ? rfqOffers.map((o) => {
+                        const sel = sellers.find((s) => s.id === o.sellerId);
+                        const prod = products.find((p) => p.id === o.productId);
+                        return {
+                          key: o.id,
+                          seller: sel,
+                          product: prod,
+                          readyQty: o.readyQty,
+                          futureQty: o.futureQty,
+                          qty: o.offeredQty,
+                          rate: o.ratePerUnit,
+                          total: o.offeredQty * o.ratePerUnit,
+                        };
+                      })
+                    : (() => {
+                        let rem = Number(r.quantity || 0);
+                        return matches.map((m) => {
+                          const rTake = Math.min(rem, m.availableReady);
+                          const fTake = Math.min(Math.max(0, rem - rTake), m.availableFuture);
+                          const qty = rTake + fTake;
+                          rem = Math.max(0, rem - qty);
+                          const rate = Number(m.product.wholesalePrice || m.product.retailPrice);
+                          return {
+                            key: m.product.id,
+                            seller: m.seller,
+                            product: m.product,
+                            readyQty: rTake,
+                            futureQty: fTake,
+                            qty,
+                            rate,
+                            total: qty * rate,
+                          };
+                        });
+                      })();
 
                 return (
-                  <div key={r.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                  <div
+                    key={r.id}
+                    onClick={() => setExpandedBulkId(isExpanded ? null : r.id)}
+                    className="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-[#1B4332]/50 space-y-3 text-xs cursor-pointer transition-all"
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-sm text-[#1B4332]">{r.id} · {r.title}</span>
                           <span
                             className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
@@ -488,6 +532,9 @@ export default function AdminDashboard({
                             }`}
                           >
                             {r.status}
+                          </span>
+                          <span className="text-[10px] font-semibold text-slate-500">
+                            ({contribList.length} Seller(s) · Click box to {isExpanded ? 'hide' : 'view'} details)
                           </span>
                         </div>
                         <div className="text-slate-600">
@@ -503,50 +550,81 @@ export default function AdminDashboard({
                         )}
                       </div>
 
-                      <div className="flex flex-wrap gap-2">
-                        {!isApproved && !isTransferred && onAdminApproveRfq && (
+                      {/* Two Separate Confirmation Buttons: Buyer Order Confirm & Seller Order Confirm */}
+                      <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
+                        {onAdminApproveRfq && (
                           <button
+                            disabled={isApproved || isTransferred}
                             onClick={() => onAdminApproveRfq(r)}
-                            className="bg-[#D97706] hover:bg-[#B45309] text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+                            className={`font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs ${
+                              isApproved || isTransferred
+                                ? 'bg-[#E8F3EC] text-[#1B4332] cursor-default'
+                                : 'bg-[#D97706] hover:bg-[#B45309] text-white'
+                            }`}
                           >
                             <Check className="w-3.5 h-3.5" />
-                            Confirm &amp; Approve Order
+                            {isApproved || isTransferred ? 'Buyer Order Confirmed ✓' : 'Confirm Buyer Order'}
                           </button>
                         )}
-                        {isApproved && onAdminConfirmRfq && (
+                        {onAdminConfirmRfq && (
                           <button
+                            disabled={isTransferred}
                             onClick={() => onAdminConfirmRfq(r)}
-                            className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+                            className={`font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs ${
+                              isTransferred
+                                ? 'bg-[#E8F3EC] text-[#1B4332] cursor-default'
+                                : 'bg-[#1B4332] hover:bg-[#143326] text-white'
+                            }`}
                           >
                             <Send className="w-3.5 h-3.5" />
-                            Transfer Order to {rfqOffers.length || matches.length} Seller(s)
+                            {isTransferred
+                              ? `Sent to ${linkedSubs.length} Seller(s) ✓`
+                              : `Confirm Seller Order (${contribList.length})`}
                           </button>
                         )}
                       </div>
                     </div>
 
-                    {linkedSubs.length > 0 ? (
-                      <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                    {/* Expanded Seller Details & Unit Contributions */}
+                    {isExpanded && (
+                      <div className="pt-3 border-t border-slate-200 space-y-2.5 animate-fade-up" onClick={(e) => e.stopPropagation()}>
                         <div className="font-bold text-[#1B4332]">
-                          Sent to {linkedSubs.length} Seller(s) · Main Order {linkedMain.id} (Same Delivery: {r.deliveryLocation})
+                          Participating Sellers ({contribList.length}) &amp; Unit Contribution Breakdown
                         </div>
-                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                          {linkedSubs.map((sub) => (
-                            <div key={sub.id} className="bg-white border border-slate-200 rounded-lg p-2.5 flex justify-between">
-                              <div>
-                                <div className="font-bold text-slate-800">{sub.sellerName}</div>
+                        {contribList.length === 0 ? (
+                          <div className="text-slate-500">No sellers matched this product yet.</div>
+                        ) : (
+                          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            {contribList.map((c) => (
+                              <div key={c.key} className="bg-white border border-slate-200 rounded-xl p-3 space-y-1.5">
+                                <div className="flex justify-between items-start gap-2">
+                                  <div className="font-bold text-slate-900">{c.seller?.shopName || 'Producer'}</div>
+                                  <span className="bg-[#E8F3EC] text-[#1B4332] text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                    {c.qty} {r.unit}s
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-slate-600">
+                                  Owner: <strong>{c.seller?.name}</strong> {c.seller?.mobile ? `· ${c.seller.mobile}` : ''}
+                                </div>
                                 <div className="text-[11px] text-slate-500">
-                                  {sub.qty} {sub.unit}s @ {formatINR(sub.ratePerUnit)} · {sub.status}
+                                  {c.seller?.village ? `${c.seller.village}, ` : ''}{c.seller?.district}, {c.seller?.state}
+                                </div>
+                                <div className="text-[11px] text-slate-700 pt-1 border-t border-slate-100 flex justify-between">
+                                  <span>Ready: {c.readyQty} · Future: {c.futureQty}</span>
+                                  <span className="font-extrabold text-[#1B4332]">
+                                    {formatINR(c.total)} ({formatINR(c.rate)}/{r.unit})
+                                  </span>
                                 </div>
                               </div>
-                              <span className="font-extrabold text-[#1B4332]">{formatINR(sub.lineTotal)}</span>
-                            </div>
-                          ))}
-                        </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-500">
-                        Matched Sellers: {matches.length} ({matches.map((m) => m.seller.shopName).join(', ') || 'None'})
+                    )}
+
+                    {linkedSubs.length > 0 && !isExpanded && (
+                      <div className="pt-2 border-t border-slate-200 text-[11px] font-bold text-[#1B4332]">
+                        Transferred to {linkedSubs.length} Seller(s) · Main Order {linkedMain?.id} (Same Delivery: {r.deliveryLocation})
                       </div>
                     )}
                   </div>
