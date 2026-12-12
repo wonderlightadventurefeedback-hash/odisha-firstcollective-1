@@ -77,7 +77,7 @@ export default function Storefront({
             style={{ backgroundColor: `rgba(0, 0, 0, ${heroOverlayOpacity / 100})` }}
           />
 
-          <div className="relative max-w-6xl mx-auto px-4 grid md:grid-cols-12 gap-8 items-center z-10">
+          <div className="relative max-w-7xl mx-auto px-2 sm:px-3 grid md:grid-cols-12 gap-8 items-center z-10">
             <div className="md:col-span-7 space-y-5">
               <h1 className="font-serif-display text-3xl sm:text-5xl font-bold leading-tight text-white drop-shadow-xs">
                 {t.heroTitle}
