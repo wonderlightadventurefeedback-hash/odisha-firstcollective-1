@@ -51,6 +51,18 @@ export async function upsertRow(table, row) {
   }
 }
 
+export async function updateRowStatus(table, id, status) {
+  if (!supabase) return { error: null };
+  try {
+    const { error } = await supabase.from(table).update({ status }).eq('id', id);
+    if (error) console.error(`[Supabase update ${table} status]`, error.message);
+    return { error };
+  } catch (err) {
+    console.error(`[Supabase update ${table} status]`, err.message);
+    return { error: err };
+  }
+}
+
 export async function upsertRows(table, rows) {
   if (!supabase || !rows || rows.length === 0) return { error: null };
   try {

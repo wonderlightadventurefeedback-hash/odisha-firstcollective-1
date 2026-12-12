@@ -47,6 +47,8 @@ export default function AdminDashboard({
   setHeroOverlayOpacity,
   heroImageUrl = '',
   setHeroImageUrl,
+  siteContent = {},
+  setSiteContent,
   onApproveSeller,
   onUpdateSellerStatus,
   onCancelSellerApproval,
@@ -498,42 +500,62 @@ export default function AdminDashboard({
                 const isApproved = r.status === 'Approved (Ready to Transfer)';
                 const isExpanded = expandedBulkId === r.id;
 
-                // Compute seller contribution breakdown from offers or matched sellers
+                // Compute seller contribution breakdown: prefer actual sub-orders if transferred, else offers, else matched sellers
                 const contribList =
-                  rfqOffers.length > 0
-                    ? rfqOffers.map((o) => {
-                        const sel = sellers.find((s) => s.id === o.sellerId);
-                        const prod = products.find((p) => p.id === o.productId);
+                  linkedSubs.length > 0
+                    ? linkedSubs.map((sub) => {
+                        const sel = sellers.find((s) => s.id === sub.sellerId);
+                        const prod = products.find((p) => p.id === sub.productId);
                         return {
-                          key: o.id,
-                          seller: sel,
+                          key: sub.id,
+                          sub,
+                          seller: sel || { id: sub.sellerId, shopName: sub.sellerName || 'Verified Producer', name: sub.sellerName || 'Producer', state: 'Odisha' },
                           product: prod,
-                          readyQty: o.readyQty,
-                          futureQty: o.futureQty,
-                          qty: o.offeredQty,
-                          rate: o.ratePerUnit,
-                          total: o.offeredQty * o.ratePerUnit,
+                          readyQty: Number(sub.readyQty || 0),
+                          futureQty: Number(sub.futureQty || 0),
+                          qty: Number(sub.qty || 0),
+                          rate: Number(sub.ratePerUnit || 0),
+                          total: Number(sub.lineTotal || 0),
                         };
                       })
+                    : rfqOffers.filter((o) => Number(o.offeredQty || 0) > 0).length > 0
+                    ? rfqOffers
+                        .filter((o) => Number(o.offeredQty || 0) > 0)
+                        .map((o) => {
+                          const sel = sellers.find((s) => s.id === o.sellerId);
+                          const prod = products.find((p) => p.id === o.productId);
+                          return {
+                            key: o.id,
+                            seller: sel,
+                            product: prod,
+                            readyQty: o.readyQty,
+                            futureQty: o.futureQty,
+                            qty: o.offeredQty,
+                            rate: o.ratePerUnit,
+                            total: o.offeredQty * o.ratePerUnit,
+                          };
+                        })
                     : (() => {
                         let rem = Number(r.quantity || 0);
-                        return matches.map((m) => {
-                          const rTake = Math.min(rem, m.availableReady);
-                          const fTake = Math.min(Math.max(0, rem - rTake), m.availableFuture);
-                          const qty = rTake + fTake;
-                          rem = Math.max(0, rem - qty);
-                          const rate = Number(m.product.wholesalePrice || m.product.retailPrice);
-                          return {
-                            key: m.product.id,
-                            seller: m.seller,
-                            product: m.product,
-                            readyQty: rTake,
-                            futureQty: fTake,
-                            qty,
-                            rate,
-                            total: qty * rate,
-                          };
-                        });
+                        return matches
+                          .map((m) => {
+                            const rTake = Math.min(rem, m.availableReady);
+                            const fTake = Math.min(Math.max(0, rem - rTake), m.availableFuture);
+                            const qty = rTake + fTake;
+                            rem = Math.max(0, rem - qty);
+                            const rate = Number(m.product.wholesalePrice || m.product.retailPrice);
+                            return {
+                              key: m.product.id,
+                              seller: m.seller,
+                              product: m.product,
+                              readyQty: rTake,
+                              futureQty: fTake,
+                              qty,
+                              rate,
+                              total: qty * rate,
+                            };
+                          })
+                          .filter((c) => c.qty > 0);
                       })();
 
                 const sellerStatuses = linkedSubs.map((s) => s.status);
@@ -779,11 +801,11 @@ export default function AdminDashboard({
                     </div>
                     <div className="grid sm:grid-cols-2 gap-3">
                       {fullViewOrder.contribList.map((c) => {
-                        const sub = fullViewOrder.subOrders.find((s) => s.sellerId === c.seller?.id);
+                        const sub = c.sub || fullViewOrder.subOrders.find((s) => s.sellerId === c.seller?.id);
                         return (
                           <div key={c.key} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                             <div className="flex justify-between items-start gap-2">
-                              <div className="font-bold text-slate-900">{c.seller?.shopName || 'Producer'}</div>
+                              <div className="font-bold text-slate-900">{c.seller?.shopName || sub?.sellerName || 'Producer'}</div>
                               <span className="bg-[#1B4332] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
                                 {c.qty} {fullViewOrder.rfq.unit}s
                               </span>
@@ -1349,45 +1371,156 @@ export default function AdminDashboard({
       )}
 
       {activeSection === 'settings' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 max-w-2xl animate-fade-up">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Hero Image & Transparency Settings</h2>
-            <p className="text-xs text-slate-500">
-              Control the hero background image and overlay transparency (no green colour overlay)
-            </p>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 max-w-4xl animate-fade-up">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Public Storefront &amp; Hero Settings</h2>
+              <p className="text-xs text-slate-500">
+                Edit all public website sections, headings, visibility toggles, and hero background
+              </p>
+            </div>
+            {setSiteContent && (
+              <button
+                type="button"
+                onClick={() => setSiteContent({})}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-600 cursor-pointer"
+              >
+                Reset All Text to Default
+              </button>
+            )}
           </div>
 
-          <div className="space-y-3 text-xs">
-            <div>
-              <div className="flex justify-between font-bold text-slate-800 mb-1">
-                <span>Hero Image Dark Overlay Transparency</span>
-                <span className="text-[#1B4332]">{heroOverlayOpacity}%</span>
+          <div className="space-y-4 text-xs">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="font-bold text-[#1B4332]">1. Hero Section</div>
+              <div>
+                <div className="flex justify-between font-bold text-slate-800 mb-1">
+                  <span>Hero Image Dark Overlay Transparency</span>
+                  <span className="text-[#1B4332]">{heroOverlayOpacity}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={85}
+                  value={heroOverlayOpacity}
+                  onChange={(e) => setHeroOverlayOpacity && setHeroOverlayOpacity(Number(e.target.value))}
+                  className="w-full accent-[#1B4332] cursor-pointer"
+                />
+                <div className="flex justify-between text-[11px] text-slate-400">
+                  <span>0% (Pure Image)</span>
+                  <span>40% (Balanced)</span>
+                  <span>85% (Darker Contrast)</span>
+                </div>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={85}
-                value={heroOverlayOpacity}
-                onChange={(e) => setHeroOverlayOpacity && setHeroOverlayOpacity(Number(e.target.value))}
-                className="w-full accent-[#1B4332] cursor-pointer"
-              />
-              <div className="flex justify-between text-[11px] text-slate-400">
-                <span>0% (Pure Image)</span>
-                <span>40% (Balanced)</span>
-                <span>85% (Darker Contrast)</span>
+
+              <div>
+                <label className="font-bold text-slate-800 block mb-1">
+                  Custom Hero Background Image URL (Optional)
+                </label>
+                <input
+                  value={heroImageUrl}
+                  onChange={(e) => setHeroImageUrl && setHeroImageUrl(e.target.value)}
+                  placeholder="Leave blank to use default rural handicraft photo"
+                  className="w-full px-3.5 py-2 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332] bg-white"
+                />
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Hero Headline</label>
+                  <input
+                    value={siteContent.heroTitle || ''}
+                    onChange={(e) => setSiteContent && setSiteContent((prev) => ({ ...prev, heroTitle: e.target.value }))}
+                    placeholder="Default translated headline"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Hero Button Text</label>
+                  <input
+                    value={siteContent.heroCta || ''}
+                    onChange={(e) => setSiteContent && setSiteContent((prev) => ({ ...prev, heroCta: e.target.value }))}
+                    placeholder="e.g., Explore Products"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Hero Subtitle</label>
+                <input
+                  value={siteContent.heroSubtitle || ''}
+                  onChange={(e) => setSiteContent && setSiteContent((prev) => ({ ...prev, heroSubtitle: e.target.value }))}
+                  placeholder="Default translated subtitle"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
+                />
               </div>
             </div>
 
-            <div>
-              <label className="font-bold text-slate-800 block mb-1">
-                Custom Hero Background Image URL (Optional)
-              </label>
-              <input
-                value={heroImageUrl}
-                onChange={(e) => setHeroImageUrl && setHeroImageUrl(e.target.value)}
-                placeholder="Leave blank to use default rural handicraft photo"
-                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332]"
-              />
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="font-bold text-[#1B4332]">2. Public Sections Text &amp; Visibility</div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Categories Section Title</label>
+                  <input
+                    value={siteContent.categoriesTitle || ''}
+                    onChange={(e) => setSiteContent && setSiteContent((prev) => ({ ...prev, categoriesTitle: e.target.value }))}
+                    placeholder="Browse by Exclusive Category"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Why Choose Section Title</label>
+                  <input
+                    value={siteContent.whyChooseTitle || ''}
+                    onChange={(e) => setSiteContent && setSiteContent((prev) => ({ ...prev, whyChooseTitle: e.target.value }))}
+                    placeholder="Why Choose GRAMSETU"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Catalogue / Featured Title</label>
+                  <input
+                    value={siteContent.catalogTitle || ''}
+                    onChange={(e) => setSiteContent && setSiteContent((prev) => ({ ...prev, catalogTitle: e.target.value }))}
+                    placeholder="All Rural Products & Collective Stock"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Footer Tagline</label>
+                  <input
+                    value={siteContent.footerTagline || ''}
+                    onChange={(e) => setSiteContent && setSiteContent((prev) => ({ ...prev, footerTagline: e.target.value }))}
+                    placeholder="Gaon to Growth · Collective Rural Commerce"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                {[
+                  { key: 'showCategories', label: 'Show Categories Section' },
+                  { key: 'showWhyChoose', label: 'Show Why Choose Section' },
+                  { key: 'showCatalog', label: 'Show Product Catalogue' },
+                  { key: 'showRegional', label: 'Show Regional States Filter' },
+                ].map((toggle) => {
+                  const checked = siteContent[toggle.key] !== false;
+                  return (
+                    <label key={toggle.key} className="inline-flex items-center gap-2 bg-white border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer font-semibold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setSiteContent &&
+                          setSiteContent((prev) => ({ ...prev, [toggle.key]: e.target.checked }))
+                        }
+                        className="accent-[#1B4332]"
+                      />
+                      {toggle.label}
+                    </label>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

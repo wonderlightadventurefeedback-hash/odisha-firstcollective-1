@@ -39,6 +39,7 @@ export default function Storefront({
   onNavigateRoute,
   heroOverlayOpacity = 35,
   heroImageUrl = '',
+  siteContent = {},
 }) {
   const getSeller = (sellerId) => sellers.find((s) => s.id === sellerId);
 
@@ -80,17 +81,17 @@ export default function Storefront({
           <div className="relative max-w-7xl mx-auto px-2 sm:px-3 grid md:grid-cols-12 gap-8 items-center z-10">
             <div className="md:col-span-7 space-y-5">
               <h1 className="font-serif-display text-3xl sm:text-5xl font-bold leading-tight text-white drop-shadow-xs">
-                {t.heroTitle}
+                {siteContent.heroTitle || t.heroTitle}
               </h1>
               <p className="text-sm text-[#E2F5EA] max-w-lg leading-relaxed">
-                {t.heroSub}
+                {siteContent.heroSubtitle || t.heroSub}
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <button
                   onClick={() => setActiveView('procurement')}
                   className="bg-white text-[#1B4332] hover:bg-[#FEF3C7] px-6 py-2.5 rounded-full text-xs font-bold shadow-md cursor-pointer btn-hover"
                 >
-                  {t.shopRetail}
+                  {siteContent.heroCta || t.shopRetail}
                 </button>
                 <button
                   onClick={() => onNavigateRoute('/seller')}
@@ -115,11 +116,11 @@ export default function Storefront({
       )}
 
       {/* 2. Browse by Exclusive Category (centered like reference) */}
-      {activeView === 'home' && (
+      {activeView === 'home' && siteContent.showCategories !== false && (
         <section className="max-w-7xl mx-auto px-2 sm:px-3 space-y-6">
           <div className="text-center space-y-1">
             <h2 className="font-serif-display text-2xl sm:text-3xl font-bold text-[#1B4332]">
-              {t.browseCategoriesTitle}
+              {siteContent.categoriesTitle || t.browseCategoriesTitle}
             </h2>
             <p className="text-xs text-[#5C6B63]">
               {t.browseCategoriesSub}
@@ -384,12 +385,12 @@ export default function Storefront({
         </section>
       )}
 
-      {/* 6. "Why Choose GRAMSETU AI" Wavy Full-Width Highlight Band (mirrors yellow wavy band) */}
-      {activeView === 'home' && (
+      {/* 6. "Why Choose GRAMSETU" Wavy Full-Width Highlight Band */}
+      {activeView === 'home' && siteContent.showWhyChoose !== false && (
         <section className="relative bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#F59E0B] py-14 px-2 sm:px-3 overflow-hidden">
           <div className="max-w-7xl mx-auto space-y-8">
             <h2 className="font-serif-display text-2xl sm:text-3xl font-bold text-center text-[#1B4332]">
-              {t.whyChooseTitle}
+              {siteContent.whyChooseTitle || t.whyChooseTitle}
             </h2>
 
             <div className="grid md:grid-cols-12 gap-6 items-center">
@@ -480,11 +481,12 @@ export default function Storefront({
       )}
 
       {/* 7. Filterable Product Catalog Grid (shown on Home bottom & Explore Products) */}
+      {siteContent.showCatalog !== false && (
       <section className="max-w-7xl mx-auto px-2 sm:px-3 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-serif-display text-2xl font-bold text-[#1B4332]">
-              {t.featuredProducts}
+              {siteContent.catalogTitle || t.featuredProducts}
             </h2>
             <p className="text-xs text-[#5C6B63]">
               {t.featuredSub}
@@ -492,16 +494,18 @@ export default function Storefront({
           </div>
 
           <div className="flex flex-wrap gap-1.5 items-center">
-            <select
-              value={selectedState}
-              onChange={(e) => setSelectedState(e.target.value)}
-              className="px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-[#E2DDD2] text-[#1B4332] outline-none cursor-pointer"
-            >
-              <option value="all">{t.allStates}</option>
-              {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
-                <option key={st} value={st}>{st}</option>
-              ))}
-            </select>
+            {siteContent.showRegional !== false && (
+              <select
+                value={selectedState}
+                onChange={(e) => setSelectedState(e.target.value)}
+                className="px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-[#E2DDD2] text-[#1B4332] outline-none cursor-pointer"
+              >
+                <option value="all">{t.allStates}</option>
+                {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
+              </select>
+            )}
             <button
               onClick={() => setSelectedCategory('all')}
               className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
@@ -667,6 +671,7 @@ export default function Storefront({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

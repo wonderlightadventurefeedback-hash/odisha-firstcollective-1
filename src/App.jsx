@@ -23,6 +23,7 @@ import {
   fetchTable,
   upsertRow,
   upsertRows,
+  updateRowStatus,
   deleteRow,
   fetchOrCreateProfile,
   signOutUser,
@@ -85,6 +86,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [heroOverlayOpacity, setHeroOverlayOpacity] = usePersistentState('gs_hero_opacity', 35);
   const [heroImageUrl, setHeroImageUrl] = usePersistentState('gs_hero_image', '');
+  const [siteContent, setSiteContent] = usePersistentState('gs_site_content', {});
 
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedPoolGroup, setSelectedPoolGroup] = useState(null);
@@ -414,17 +416,33 @@ export default function App() {
     showToast(`${subOrderId}: ${qcStatus}`);
   };
 
-  const handleUpdateSubOrderStatus = (subOrderId, status) => {
-    setSubOrders((prev) =>
-      prev.map((s) => {
-        if (s.id === subOrderId) {
-          const updated = { ...s, status };
-          upsertRow('sub_orders', updated);
-          return updated;
-        }
-        return s;
-      })
-    );
+  const handleUpdateSubOrderStatus = async (subOrderId, status) => {
+    let targetMainId = null;
+    const nextSubs = subOrders.map((s) => {
+      if (s.id === subOrderId) {
+        targetMainId = s.mainOrderId;
+        return { ...s, status };
+      }
+      return s;
+    });
+    setSubOrders(nextSubs);
+    await updateRowStatus('sub_orders', subOrderId, status);
+
+    if (targetMainId) {
+      const siblings = nextSubs.filter((s) => s.mainOrderId === targetMainId);
+      const nextMainStatus = siblings.every((s) => s.status === 'Delivered')
+        ? 'Delivered'
+        : siblings.some((s) => s.status === 'Dispatched')
+        ? 'Dispatched'
+        : siblings.some((s) => s.status === 'In Production' || s.status === 'Quality Check')
+        ? 'In Production'
+        : 'Confirmed / Reserved';
+      setMainOrders((prev) =>
+        prev.map((m) => (m.id === targetMainId ? { ...m, status: nextMainStatus } : m))
+      );
+      await updateRowStatus('main_orders', targetMainId, nextMainStatus);
+    }
+
     addAudit('Seller', `Updated sub-order ${subOrderId} status to ${status}`);
     showToast(`Sub-order ${subOrderId} updated to ${status}`);
   };
@@ -649,17 +667,11 @@ export default function App() {
     showToast(`Deleted order ${orderId}`);
   };
 
-  const handleUpdateOrderStatus = (orderId, status) => {
+  const handleUpdateOrderStatus = async (orderId, status) => {
     setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id === orderId) {
-          const updated = { ...o, status };
-          upsertRow('orders', updated);
-          return updated;
-        }
-        return o;
-      })
+      prev.map((o) => (o.id === orderId ? { ...o, status } : o))
     );
+    await updateRowStatus('orders', orderId, status);
     addAudit('Producer', `Updated order ${orderId} status to ${status}`);
     showToast(
       status === 'Delivered'
@@ -893,6 +905,8 @@ export default function App() {
           setHeroOverlayOpacity={setHeroOverlayOpacity}
           heroImageUrl={heroImageUrl}
           setHeroImageUrl={setHeroImageUrl}
+          siteContent={siteContent}
+          setSiteContent={setSiteContent}
           onApproveSeller={handleApproveSeller}
           onUpdateSellerStatus={handleUpdateSellerStatus}
           onCancelSellerApproval={handleCancelSellerApproval}
@@ -1074,6 +1088,7 @@ export default function App() {
             onNavigateRoute={navigateRoute}
             heroOverlayOpacity={heroOverlayOpacity}
             heroImageUrl={heroImageUrl}
+            siteContent={siteContent}
           />
         )}
 
@@ -1154,7 +1169,7 @@ export default function App() {
               GRAMSETU · UTKALOOM
             </div>
             <p className="text-[#A7F3D0] mt-0.5">
-              {t.footerSub}
+              {siteContent.footerTagline || t.footerSub}
             </p>
           </div>
           <div className="flex flex-wrap gap-5 text-[#D1FAE5]">
