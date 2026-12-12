@@ -61,15 +61,15 @@ export default function Storefront({
     <div className="space-y-12 pb-16">
       {/* 1. Smooth Classic Handicraft Hero Background Section */}
       {activeView === 'home' && (
-        <section className="relative bg-[#1B4332] text-white -mt-14 pt-24 pb-24 overflow-hidden">
+        <section className="relative bg-[#1B4332] text-white -mt-16 pt-28 pb-24 overflow-hidden">
           {/* Full-bleed real handicraft & rural product background image */}
           <img
             src={REAL_PHOTOS.artisanHero}
             alt="Indian rural handicrafts and handloom background"
-            className="absolute inset-0 w-full h-full object-cover object-center scale-105"
+            className="absolute inset-0 z-0 w-full h-full object-cover object-center"
           />
           {/* Smooth classic gradient overlay for crisp text readability */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#122D21]/92 via-[#1B4332]/78 to-[#1B4332]/35" />
+          <div className="absolute inset-0 z-[1] bg-gradient-to-r from-[#122D21]/90 via-[#1B4332]/65 to-[#1B4332]/20" />
 
           <div className="relative max-w-6xl mx-auto px-4 grid md:grid-cols-12 gap-8 items-center z-10">
             <div className="md:col-span-7 space-y-5">
@@ -423,9 +423,9 @@ export default function Storefront({
               {/* Right 3 Pills */}
               <div className="md:col-span-4 space-y-3">
                 {[
-                  { icon: QrCode, title: 'MakerPass Traceability', sub: 'Seller-submitted & platform-checked' },
-                  { icon: Mic, title: 'VoiceSetu AI (EN/HI/OR)', sub: 'Assisted drafts with confirmation' },
-                  { icon: Truck, title: 'Sub-Order Reconciliation', sub: '1 Main Order linked to N suppliers' },
+                  { icon: QrCode, title: 'MakerPass 2.0 Traceability', sub: 'QR identity & verification status' },
+                  { icon: Mic, title: 'VoiceSetu AI (EN/HI/OR)', sub: 'Voice-drafted listings with confirm' },
+                  { icon: Truck, title: 'Collective Quality & Desk', sub: 'Sample QC, sub-orders & tracking' },
                 ].map((item) => {
                   const Icon = item.icon;
                   return (
@@ -440,6 +440,33 @@ export default function Storefront({
                     </div>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* 9-Step Main Innovation Workflow Banner */}
+            <div className="bg-white/95 rounded-2xl p-4 shadow-sm text-center space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#1B4332]">
+                Main Innovation Workflow · UTKALOOM
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-semibold text-[#1A2421]">
+                {[
+                  '1. Buyer RFQ',
+                  '2. Smart Matching',
+                  '3. Multiple Offers',
+                  '4. Confirmed Commitments',
+                  '5. Safe Reservation',
+                  '6. 1 Main Order',
+                  '7. N Sub-Orders',
+                  '8. Collective QC',
+                  '9. Coordinated Delivery',
+                ].map((step, i, arr) => (
+                  <React.Fragment key={step}>
+                    <span className="bg-[#E8F3EC] text-[#1B4332] px-2.5 py-1 rounded-full">
+                      {step}
+                    </span>
+                    {i < arr.length - 1 && <span className="text-[#D97706] font-bold">→</span>}
+                  </React.Fragment>
+                ))}
               </div>
             </div>
           </div>

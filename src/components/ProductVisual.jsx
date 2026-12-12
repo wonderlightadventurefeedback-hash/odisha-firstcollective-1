@@ -19,7 +19,7 @@ const REAL_PHOTOS = {
   pickle:
     'https://images.unsplash.com/photo-1589135233689-c449a80e6248?auto=format&fit=crop&w=800&q=80',
   artisanHero:
-    'https://images.unsplash.com/photo-1606722590583-6951b5ea92ef?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1400&q=80',
   weaverLoom:
     'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=900&q=80',
 };

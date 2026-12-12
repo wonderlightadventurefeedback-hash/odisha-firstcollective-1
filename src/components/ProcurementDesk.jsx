@@ -27,6 +27,7 @@ export default function ProcurementDesk({
   onToggleOfferSelection,
   onExecuteReservation,
   onOpenMakerPass,
+  onUpdateSubOrderQc,
 }) {
   const [selectedRfqId, setSelectedRfqId] = useState(rfqs[0]?.id || '');
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -392,15 +393,38 @@ export default function ProcurementDesk({
                       </div>
                       <div className="grid sm:grid-cols-2 gap-2">
                         {linkedSubs.map((sub) => (
-                          <div key={sub.id} className="bg-white border border-[#EAE5DA] rounded-lg p-2.5 text-xs flex justify-between items-center">
-                            <div>
-                              <div className="font-bold text-[#1A2421]">{sub.id} · {sub.sellerName}</div>
-                              <div className="text-[11px] text-[#5C6B63]">
-                                {sub.qty} {sub.unit}s ({sub.readyQty} ready + {sub.futureQty} future) @ {formatINR(sub.ratePerUnit)}
+                          <div key={sub.id} className="bg-white border border-[#EAE5DA] rounded-lg p-3 text-xs space-y-2">
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <div className="font-bold text-[#1A2421]">{sub.id} · {sub.sellerName}</div>
+                                <div className="text-[11px] text-[#5C6B63]">
+                                  {sub.qty} {sub.unit}s ({sub.readyQty} ready + {sub.futureQty} future) @ {formatINR(sub.ratePerUnit)}
+                                </div>
+                              </div>
+                              <div className="text-right font-extrabold text-[#1B4332]">
+                                {formatINR(sub.lineTotal)}
                               </div>
                             </div>
-                            <div className="text-right font-extrabold text-[#1B4332]">
-                              {formatINR(sub.lineTotal)}
+                            <div className="flex items-center justify-between pt-1.5 border-t border-[#F3EFE6]">
+                              <span className="text-[10px] font-bold text-[#5C6B63]">
+                                Collective QC: <strong className="text-[#1B4332]">{sub.qcStatus}</strong>
+                              </span>
+                              {onUpdateSubOrderQc && (
+                                <div className="flex gap-1.5">
+                                  <button
+                                    onClick={() => onUpdateSubOrderQc(sub.id, 'Sample & Bulk Approved')}
+                                    className="text-[10px] font-bold bg-[#E8F3EC] text-[#1B4332] px-2 py-0.5 rounded cursor-pointer"
+                                  >
+                                    Approve QC
+                                  </button>
+                                  <button
+                                    onClick={() => onUpdateSubOrderQc(sub.id, 'Replacement Requested')}
+                                    className="text-[10px] font-bold bg-amber-50 text-amber-800 px-2 py-0.5 rounded cursor-pointer"
+                                  >
+                                    Flag Defect
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </div>
                         ))}

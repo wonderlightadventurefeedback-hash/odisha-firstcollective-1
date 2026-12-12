@@ -7,12 +7,13 @@ import {
   IndianRupee,
   Truck,
   Calculator,
+  Mic,
   Plus,
   X,
 } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 import { RevenueChart } from './DashboardWidgets';
-import { FairShareCostBook } from './ProducerModules';
+import { FairShareCostBook, VoiceSetuAssistant } from './ProducerModules';
 import { formatINR } from '../utils/pricing';
 import ProductVisual from './ProductVisual';
 import AddProductForm from './AddProductForm';
@@ -66,6 +67,7 @@ export default function SellerDashboard({
     { id: 'products', label: 'All Products', icon: Package, badge: sellerProducts.length },
     { id: 'orders', label: 'Orders', icon: Truck, badge: sellerOrders.length + sellerSubOrders.length },
     { id: 'costbook', label: 'FairShare CostBook', icon: Calculator },
+    { id: 'voicesetu', label: 'VoiceSetu AI', icon: Mic },
     { id: 'profile', label: 'Store Profile', icon: Store },
   ];
 
@@ -249,6 +251,38 @@ export default function SellerDashboard({
 
       {activeSection === 'costbook' && (
         <FairShareCostBook costBook={costBook} onSaveCostSheet={onSaveCostSheet} />
+      )}
+
+      {activeSection === 'voicesetu' && (
+        <VoiceSetuAssistant
+          onDraftToProduct={(draft) => {
+            onAddProduct({
+              id: `PROD-${Math.floor(100 + Math.random() * 900)}`,
+              title: draft.title,
+              categoryId: 'handloom',
+              sellerId: currentSeller.id,
+              retailPrice: draft.retailPrice,
+              wholesalePrice: draft.wholesalePrice,
+              minWholesaleQty: 20,
+              physicalStock: draft.physicalStock,
+              reservedStock: 0,
+              futureCapacity: 40,
+              committedCapacity: 0,
+              stock: draft.physicalStock,
+              unit: 'piece',
+              badge: 'VOICESETU DRAFT',
+              rating: 5.0,
+              reviewsCount: 0,
+              visualType: 'saree',
+              description: `Confirmed via VoiceSetu AI by ${currentSeller.name}.`,
+              pricingTiers: [
+                { minQty: 1, maxQty: 19, price: draft.retailPrice, label: 'Retail' },
+                { minQty: 20, maxQty: null, price: draft.wholesalePrice, label: 'Wholesale' },
+              ],
+            });
+            setActiveSection('products');
+          }}
+        />
       )}
 
       {activeSection === 'profile' && (

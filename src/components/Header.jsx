@@ -84,9 +84,9 @@ export default function Header({
         </div>
       </div>
 
-      {/* Floating White Rounded-Full Pill Navbar */}
-      <div className="bg-gradient-to-b from-[#1B4332] to-[#1B4332]/0 px-4 pt-3 pb-2 pointer-events-none">
-        <div className="max-w-6xl mx-auto bg-white/95 backdrop-blur-md rounded-full shadow-[0_8px_28px_-6px_rgba(27,67,50,0.18)] border border-[#E6E1D6] px-5 py-2.5 flex items-center justify-between gap-4 pointer-events-auto">
+      {/* Floating White Rounded-Full Pill Navbar (no downside shadow) */}
+      <div className="px-4 pt-3 pb-2 pointer-events-none">
+        <div className="max-w-6xl mx-auto bg-white/95 backdrop-blur-md rounded-full border border-[#E6E1D6] px-5 py-2.5 flex items-center justify-between gap-4 pointer-events-auto">
           {/* Logo */}
           <button
             onClick={() => setActiveView('home')}

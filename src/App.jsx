@@ -360,6 +360,21 @@ export default function App() {
     showToast(`Offer ${newOffer.id} submitted for ${offerData.rfqId}!`);
   };
 
+  const handleUpdateSubOrderQc = (subOrderId, qcStatus) => {
+    setSubOrders((prev) =>
+      prev.map((s) => {
+        if (s.id === subOrderId) {
+          const updated = { ...s, qcStatus };
+          upsertRow('sub_orders', updated);
+          return updated;
+        }
+        return s;
+      })
+    );
+    addAudit('Collective QC', `Updated ${subOrderId} QC status to ${qcStatus}`);
+    showToast(`${subOrderId}: ${qcStatus}`);
+  };
+
   const handleSaveCostSheet = (sheet) => {
     setCostBook((prev) => [sheet, ...prev]);
     addAudit('Producer CostBook', `Saved cost sheet for ${sheet.productName}`);
@@ -675,6 +690,7 @@ export default function App() {
             onToggleOfferSelection={handleToggleOfferSelection}
             onExecuteReservation={handleExecuteReservation}
             onOpenMakerPass={setActiveMakerPassId}
+            onUpdateSubOrderQc={handleUpdateSubOrderQc}
           />
         )}
 
