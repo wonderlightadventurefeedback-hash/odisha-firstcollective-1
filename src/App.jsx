@@ -1170,9 +1170,6 @@ export default function App() {
             <button onClick={() => navigateRoute('/seller')} className="hover:text-[#FBBF24] font-semibold cursor-pointer">
               Producer Panel (/seller)
             </button>
-            <button onClick={() => navigateRoute('/admin')} className="hover:text-[#FBBF24] font-semibold cursor-pointer">
-              Admin Panel (/admin)
-            </button>
           </div>
         </div>
       </footer>

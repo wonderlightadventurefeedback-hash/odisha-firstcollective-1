@@ -17,6 +17,8 @@ import {
   signInWithEmail,
   signUpWithEmail,
   signInWithGoogle,
+  fetchUserProfile,
+  signOutUser,
 } from '../utils/supabaseClient';
 
 function GoogleIcon() {
@@ -763,23 +765,23 @@ export function AdminLoginGate({
     setError('');
     setLoading(true);
     const { data, error: err } = await signInWithEmail(email, password);
-    setLoading(false);
     if (err) {
+      setLoading(false);
       setError(err.message);
       return;
     }
     if (data?.user) {
-      onAuthSuccess(data.user, 'admin');
-    }
-  };
-
-  const handleGoogleAdmin = async () => {
-    setError('');
-    setLoading(true);
-    const { error: err } = await signInWithGoogle('admin', '/admin');
-    if (err) {
+      const prof = await fetchUserProfile(data.user.id);
+      if (!prof || prof.role !== 'admin') {
+        await signOutUser();
+        setLoading(false);
+        setError('Access Denied: Seller and Buyer accounts cannot open the Admin Panel. Only Admin credentials are allowed.');
+        return;
+      }
       setLoading(false);
-      setError(err.message);
+      onAuthSuccess(data.user, 'admin', prof);
+    } else {
+      setLoading(false);
     }
   };
 
@@ -897,22 +899,6 @@ export function AdminLoginGate({
                 Sign In to Admin Panel
               </button>
             </form>
-
-            <div className="flex items-center gap-2 text-[10px] font-semibold text-[#8C9992]">
-              <div className="flex-1 h-px bg-[#EAE5DA]" />
-              <span>OR ADMIN GOOGLE</span>
-              <div className="flex-1 h-px bg-[#EAE5DA]" />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleGoogleAdmin}
-              disabled={loading}
-              className="w-full bg-white hover:bg-[#FAF9F5] border border-[#E2DDD2] rounded-xl py-2.5 px-4 flex items-center justify-center gap-2.5 text-xs font-bold text-[#1A2421] cursor-pointer"
-            >
-              <GoogleIcon />
-              Sign in with Google (Admin)
-            </button>
           </div>
         </div>
       </div>

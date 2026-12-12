@@ -6,6 +6,8 @@ import {
   Bell,
   LogOut,
   X,
+  Sun,
+  Moon,
 } from 'lucide-react';
 
 export default function DashboardShell({
@@ -25,6 +27,14 @@ export default function DashboardShell({
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [introPhase, setIntroPhase] = useState('center'); // 'center' -> 'docking' -> 'done'
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('gs_dash_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+  const [waveTarget, setWaveTarget] = useState(null); // null | 'dark' | 'light'
 
   useEffect(() => {
     const t1 = setTimeout(() => setIntroPhase('docking'), 380);
@@ -35,18 +45,57 @@ export default function DashboardShell({
     };
   }, []);
 
+  const toggleTheme = () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    setWaveTarget(next);
+    setTimeout(() => {
+      setTheme(next);
+      try {
+        localStorage.setItem('gs_dash_theme', next);
+      } catch {
+        // ignore
+      }
+    }, 240);
+    setTimeout(() => {
+      setWaveTarget(null);
+    }, 680);
+  };
+
+  const isDark = theme === 'dark';
+
   const filteredMenu = menuItems.filter((item) =>
     item.label.toLowerCase().includes(sidebarSearch.toLowerCase())
   );
 
   return (
-    <div className="h-screen overflow-hidden bg-gradient-to-br from-[#E4F2EA] via-[#F5F9F6] to-[#FAF5EB] flex text-[#1A2421] relative">
+    <div
+      className={`h-screen overflow-hidden flex relative transition-colors duration-300 ${
+        isDark
+          ? 'dash-dark bg-[#050507] text-white'
+          : 'dash-light bg-gradient-to-br from-white via-[#F0F7FF] to-[#DBEAFE] text-[#0F172A]'
+      }`}
+    >
+      {/* Top-Right to Bottom Wave Overlay on Theme Switch */}
+      {waveTarget && (
+        <div
+          className={`fixed inset-0 z-[110] pointer-events-none animate-theme-wave ${
+            waveTarget === 'dark'
+              ? 'bg-[#050507]'
+              : 'bg-gradient-to-br from-white via-[#EFF6FF] to-[#BFDBFE]'
+          }`}
+        />
+      )}
+
       {/* Intro Splash Animation: Logo starts in center -> glides to top-left corner -> reveals Dashboard */}
       {introPhase !== 'done' && (
         <div
           className={`fixed inset-0 z-[90] pointer-events-none transition-opacity duration-600 ${
             introPhase === 'docking' ? 'opacity-0' : 'opacity-100'
-          } bg-gradient-to-br from-[#E4F2EA] via-[#F5F9F6] to-[#FAF5EB]`}
+          } ${
+            isDark
+              ? 'bg-[#050507]'
+              : 'bg-gradient-to-br from-white via-[#F0F7FF] to-[#DBEAFE]'
+          }`}
         >
           <div
             className={`fixed transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center gap-3 ${
@@ -58,17 +107,27 @@ export default function DashboardShell({
             <img
               src="/logo.jpg"
               alt="GRAMSETU"
-              className="w-12 h-12 rounded-full object-cover bg-white border-2 border-[#1B4332] shadow-xl"
+              className={`w-12 h-12 rounded-full object-cover bg-white border-2 shadow-xl ${
+                isDark ? 'border-white' : 'border-[#1D4ED8]'
+              }`}
             />
             <div
               className={`transition-opacity duration-300 ${
                 introPhase === 'center' ? 'opacity-100' : 'opacity-0'
               }`}
             >
-              <div className="font-serif-display text-lg font-extrabold text-[#1B4332] leading-none">
+              <div
+                className={`font-serif-display text-lg font-extrabold leading-none ${
+                  isDark ? 'text-white' : 'text-[#1E3A8A]'
+                }`}
+              >
                 GRAMSETU
               </div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[#2D6A4F] mt-0.5">
+              <div
+                className={`text-[10px] font-bold uppercase tracking-widest mt-0.5 ${
+                  isDark ? 'text-slate-400' : 'text-[#2563EB]'
+                }`}
+              >
                 {panelTitle}
               </div>
             </div>
@@ -76,9 +135,15 @@ export default function DashboardShell({
         </div>
       )}
 
-      {/* Slim Floating Dark-Forest Pill Sidebar (stationary while workspace scrolls) */}
+      {/* Slim Floating Pill Sidebar (stationary while workspace scrolls) */}
       {sidebarOpen && (
-        <aside className="w-52 h-[calc(100vh-24px)] my-3 ml-3 rounded-[24px] bg-[#0F241B] text-white shadow-[0_24px_50px_-14px_rgba(15,36,27,0.55)] border border-white/10 transition-all duration-300 flex flex-col shrink-0 relative z-40">
+        <aside
+          className={`w-52 h-[calc(100vh-24px)] my-3 ml-3 rounded-[24px] transition-all duration-300 flex flex-col shrink-0 relative z-40 border ${
+            isDark
+              ? 'bg-[#0B0D12] text-white border-white/10 shadow-[0_24px_50px_-14px_rgba(0,0,0,0.85)]'
+              : 'bg-[#1E3A8A] text-white border-[#1D4ED8]/30 shadow-[0_24px_50px_-14px_rgba(30,58,138,0.45)]'
+          }`}
+        >
           {/* Brand + Close Button */}
           <div className="px-3 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
             <button
@@ -89,13 +154,13 @@ export default function DashboardShell({
               <img
                 src="/logo.jpg"
                 alt="GRAMSETU Logo"
-                className="w-8 h-8 rounded-full object-cover bg-white border-2 border-[#A7F3D0]/70 shadow-sm shrink-0"
+                className="w-8 h-8 rounded-full object-cover bg-white border-2 border-white/80 shadow-sm shrink-0"
               />
               <div className="min-w-0 text-left">
                 <div className="font-serif-display text-xs font-extrabold text-white leading-tight truncate">
                   GRAMSETU
                 </div>
-                <div className="text-[9px] text-[#A7F3D0] font-medium truncate">
+                <div className="text-[9px] text-blue-200 font-medium truncate">
                   {panelSubtitle}
                 </div>
               </div>
@@ -135,7 +200,9 @@ export default function DashboardShell({
                   onClick={() => setActiveSection(item.id)}
                   className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[11px] font-semibold transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#A7F3D0] text-[#0F241B] shadow-[0_0_18px_rgba(167,243,208,0.45)]'
+                      ? isDark
+                        ? 'bg-white text-black shadow-md'
+                        : 'bg-white text-[#1E3A8A] shadow-md'
                       : 'text-white/75 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -145,7 +212,7 @@ export default function DashboardShell({
                   </div>
 
                   {item.badge > 0 && (
-                    <span className="px-1.5 py-0.5 text-[9px] rounded-full font-extrabold bg-[#D97706] text-white shrink-0">
+                    <span className="px-1.5 py-0.5 text-[9px] rounded-full font-extrabold bg-[#2563EB] text-white shrink-0">
                       {item.badge}
                     </span>
                   )}
@@ -171,27 +238,47 @@ export default function DashboardShell({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Floating Glassmorphic Top Header */}
-        <header className="bg-white/75 backdrop-blur-md border border-white/90 rounded-2xl mx-4 mt-3 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-3 z-30 shadow-[0_8px_28px_-10px_rgba(27,67,50,0.12)]">
+        <header
+          className={`backdrop-blur-md border rounded-2xl mx-4 mt-3 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-3 z-30 transition-colors ${
+            isDark
+              ? 'bg-[#0F1117]/90 border-white/10 shadow-[0_8px_28px_-10px_rgba(0,0,0,0.8)]'
+              : 'bg-white/85 border-blue-100 shadow-[0_8px_28px_-10px_rgba(30,58,138,0.12)]'
+          }`}
+        >
           <div className="flex items-center gap-3">
             {!sidebarOpen && (
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="flex items-center gap-2 p-1 pr-2.5 rounded-full bg-[#0F241B] text-white hover:bg-[#1B4332] transition-all cursor-pointer shadow-sm"
+                className={`flex items-center gap-2 p-1 pr-2.5 rounded-full transition-all cursor-pointer shadow-sm ${
+                  isDark
+                    ? 'bg-white text-black hover:bg-slate-200'
+                    : 'bg-[#1E3A8A] text-white hover:bg-[#1D4ED8]'
+                }`}
                 title="Open Sidebar"
               >
                 <img
                   src="/logo.jpg"
                   alt="Open Sidebar"
-                  className="w-7 h-7 rounded-full object-cover bg-white border border-[#A7F3D0]"
+                  className="w-7 h-7 rounded-full object-cover bg-white border border-white/60"
                 />
-                <span className="text-[11px] font-bold text-[#A7F3D0]">Menu</span>
+                <span className="text-[11px] font-bold">Menu</span>
               </button>
             )}
             <div>
-              <h1 className="text-sm font-extrabold text-[#1A2421] leading-tight">
+              <h1
+                className={`text-sm font-extrabold leading-tight ${
+                  isDark ? 'text-white' : 'text-[#0F172A]'
+                }`}
+              >
                 {panelTitle}
               </h1>
-              <p className="text-[10px] text-[#5C6B63] hidden sm:block">{panelSubtitle}</p>
+              <p
+                className={`text-[10px] hidden sm:block ${
+                  isDark ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
+                {panelSubtitle}
+              </p>
             </div>
           </div>
 
@@ -200,7 +287,11 @@ export default function DashboardShell({
 
             <button
               onClick={onExportData}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 border border-[#E2DDD2] hover:bg-white text-xs font-semibold text-[#1A2421] cursor-pointer transition-colors"
+              className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors ${
+                isDark
+                  ? 'bg-[#161922] border-white/10 text-slate-200 hover:bg-[#1F2430]'
+                  : 'bg-white border-blue-100 text-slate-700 hover:bg-blue-50'
+              }`}
             >
               <Download className="w-3.5 h-3.5" />
               Export Data
@@ -208,25 +299,63 @@ export default function DashboardShell({
 
             <button
               onClick={onNavigateHome}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1B4332] hover:bg-[#143326] text-white text-xs font-bold cursor-pointer transition-colors shadow-xs"
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-white text-xs font-bold cursor-pointer transition-colors shadow-xs ${
+                isDark
+                  ? 'bg-[#2563EB] hover:bg-[#1D4ED8]'
+                  : 'bg-[#1E3A8A] hover:bg-[#1D4ED8]'
+              }`}
             >
               <ExternalLink className="w-3.5 h-3.5" />
               View Website
             </button>
 
-            <button className="relative p-2 rounded-full bg-white/80 hover:bg-white text-[#43524B] cursor-pointer border border-[#EAE5DA]">
+            {/* Dark / Light Mode Wave Toggle Button */}
+            <button
+              onClick={toggleTheme}
+              title={isDark ? 'Switch to Light Mode (White & Blue)' : 'Switch to Dark Mode (Black)'}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold cursor-pointer transition-all ${
+                isDark
+                  ? 'bg-white text-black border-white hover:bg-slate-200'
+                  : 'bg-[#0F172A] text-white border-[#0F172A] hover:bg-[#1E293B]'
+              }`}
+            >
+              {isDark ? <Sun className="w-3.5 h-3.5 text-amber-500" /> : <Moon className="w-3.5 h-3.5 text-blue-300" />}
+              <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
+            </button>
+
+            <button
+              className={`relative p-2 rounded-full cursor-pointer border ${
+                isDark
+                  ? 'bg-[#161922] border-white/10 text-slate-300 hover:bg-[#1F2430]'
+                  : 'bg-white border-blue-100 text-slate-600 hover:bg-blue-50'
+              }`}
+            >
               <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D97706]" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#2563EB]" />
             </button>
 
             {/* Profile Pill */}
-            <div className="flex items-center gap-2.5 pl-2.5 border-l border-[#E2DDD2]">
-              <div className="w-8 h-8 rounded-full bg-[#1B4332] text-[#A7F3D0] flex items-center justify-center text-xs font-extrabold shadow-xs">
+            <div
+              className={`flex items-center gap-2.5 pl-2.5 border-l ${
+                isDark ? 'border-white/10' : 'border-blue-100'
+              }`}
+            >
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold shadow-xs ${
+                  isDark ? 'bg-white text-black' : 'bg-[#1E3A8A] text-white'
+                }`}
+              >
                 {profileInitials}
               </div>
               <div className="hidden md:block leading-tight">
-                <div className="text-xs font-bold text-[#1A2421]">{profileName}</div>
-                <div className="text-[10px] font-semibold tracking-wider uppercase text-[#5C6B63]">
+                <div className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  {profileName}
+                </div>
+                <div
+                  className={`text-[10px] font-semibold tracking-wider uppercase ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
                   {profileRole}
                 </div>
               </div>

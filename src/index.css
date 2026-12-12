@@ -139,6 +139,67 @@
     0 6px 14px -4px rgba(27, 67, 50, 0.06);
 }
 
+/* Dashboard Light (White & Blue) & Dark (Black) Theme + Top-Right Wave Sweep */
+@keyframes themeWaveSweep {
+  0% {
+    clip-path: circle(0% at 96% 4%);
+    opacity: 0.95;
+  }
+  75% {
+    clip-path: circle(155% at 96% 4%);
+    opacity: 0.9;
+  }
+  100% {
+    clip-path: circle(160% at 96% 4%);
+    opacity: 0;
+  }
+}
+
+.animate-theme-wave {
+  animation: themeWaveSweep 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dash-dark .glass-card,
+.dash-dark main .bg-white {
+  background: #111318 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #F3F4F6 !important;
+}
+
+.dash-dark main .bg-slate-50,
+.dash-dark main .bg-slate-100 {
+  background: #1A1D24 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #E5E7EB !important;
+}
+
+.dash-dark main .text-slate-900,
+.dash-dark main .text-\[\#1A2421\] {
+  color: #FFFFFF !important;
+}
+
+.dash-dark main .text-slate-700,
+.dash-dark main .text-slate-600,
+.dash-dark main .text-slate-500,
+.dash-dark main .text-\[\#5C6B63\] {
+  color: #9CA3AF !important;
+}
+
+.dash-dark main input,
+.dash-dark main select,
+.dash-dark main textarea {
+  background-color: #1A1D24 !important;
+  color: #F9FAFB !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.dash-light .glass-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(191, 219, 254, 0.85);
+  box-shadow: 0 10px 30px -12px rgba(30, 64, 175, 0.12),
+    0 2px 8px -2px rgba(30, 64, 175, 0.05);
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
