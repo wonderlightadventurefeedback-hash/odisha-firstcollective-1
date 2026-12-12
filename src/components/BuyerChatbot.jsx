@@ -237,6 +237,51 @@ export default function BuyerChatbot({
   const recognitionRef = useRef(null);
   const audioRef = useRef(null);
 
+  // Draggable launcher position (bottom-right default, null = CSS default)
+  const [pos, setPos] = useState(null);
+  const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 });
+
+  const handlePointerDown = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: rect.left,
+      origY: rect.top,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+      dragRef.current.moved = true;
+    }
+    const maxX = Math.max(8, window.innerWidth - 64);
+    const maxY = Math.max(8, window.innerHeight - 64);
+    setPos({
+      x: Math.min(maxX, Math.max(8, dragRef.current.origX + dx)),
+      y: Math.min(maxY, Math.max(8, dragRef.current.origY + dy)),
+    });
+  };
+
+  const handlePointerUp = (e) => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    if (!dragRef.current.moved) {
+      setIsOpen(true);
+    }
+  };
+
   useEffect(() => {
     if (lang === 'or' || lang === 'hi' || lang === 'en') {
       setBotLang(lang);
@@ -469,20 +514,28 @@ ${JSON.stringify(ctx)}`;
 
   return (
     <>
-      {/* Floating Single Circular Logo Launcher */}
+      {/* Floating Draggable Circular Logo Launcher */}
       {!isOpen && (
         <button
-          onClick={() => setIsOpen(true)}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
           aria-label="Open GRAMSETU AI Voice & Chat Assistant"
-          title="GRAMSETU AI Voice & Chat"
-          className="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-white p-1 shadow-[0_12px_30px_-6px_rgba(27,67,50,0.55)] border-2 border-[#1B4332] hover:border-[#D97706] flex items-center justify-center cursor-pointer btn-hover transition-all"
+          title="Drag to move · Click to open GRAMSETU AI"
+          style={
+            pos
+              ? { left: `${pos.x}px`, top: `${pos.y}px`, right: 'auto', bottom: 'auto' }
+              : undefined
+          }
+          className="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-white p-1 shadow-[0_12px_30px_-6px_rgba(27,67,50,0.55)] border-2 border-[#1B4332] hover:border-[#D97706] flex items-center justify-center cursor-grab active:cursor-grabbing touch-none select-none transition-colors"
         >
           <img
             src="/logo.jpg"
             alt="GRAMSETU AI"
-            className="w-full h-full rounded-full object-cover"
+            draggable={false}
+            className="w-full h-full rounded-full object-cover pointer-events-none"
           />
-          <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#16A34A] border-2 border-white" />
+          <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#16A34A] border-2 border-white pointer-events-none" />
         </button>
       )}
 
