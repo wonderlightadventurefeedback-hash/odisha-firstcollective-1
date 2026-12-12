@@ -13,6 +13,7 @@ import SellerDashboard from './components/SellerDashboard';
 import AdminDashboard from './components/AdminDashboard';
 import SellerRegisterModal from './components/SellerRegisterModal';
 import { AuthModal, AdminLoginGate, CompleteProfileModal } from './components/AuthPages';
+import BuyerChatbot from './components/BuyerChatbot';
 import { TRANSLATIONS } from './data/translations';
 import { executeCollectiveReservation, matchSuppliersForRfq } from './utils/collectiveEngine';
 import { executePooledCheckout } from './utils/pooledEngine';
@@ -1258,8 +1259,18 @@ export default function App() {
         }}
       />
 
+      <BuyerChatbot
+        products={products}
+        categories={categories}
+        orders={orders}
+        rfqs={rfqs}
+        lang={lang}
+        onQuickAdd={handleAddToCart}
+        onOpenBulkDesk={() => setActiveView('procurement')}
+      />
+
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#1B4332] text-white border border-[#FBBF24] px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold">
+        <div className="fixed bottom-20 right-5 z-50 bg-[#1B4332] text-white border border-[#FBBF24] px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold">
           {toast}
         </div>
       )}
