@@ -6,9 +6,12 @@ import {
   User,
   Store,
   ShieldCheck,
-  Sparkles,
   Loader2,
   ArrowLeft,
+  Phone,
+  MapPin,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   signInWithEmail,
@@ -39,6 +42,135 @@ function GoogleIcon() {
   );
 }
 
+/**
+ * 3D-shaded wireframe sphere SVG inspired by the reference login animation.
+ */
+function GridSphere({ className = '', idPrefix = 'sphere' }) {
+  return (
+    <svg viewBox="0 0 200 200" className={className} aria-hidden="true">
+      <defs>
+        <radialGradient id={`${idPrefix}-grad`} cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stopColor="#6EE7B7" stopOpacity="0.85" />
+          <stop offset="45%" stopColor="#2D6A4F" stopOpacity="0.92" />
+          <stop offset="100%" stopColor="#0D281D" stopOpacity="0.98" />
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="96" fill={`url(#${idPrefix}-grad)`} />
+      <ellipse
+        cx="100"
+        cy="100"
+        rx="42"
+        ry="96"
+        fill="none"
+        stroke="rgba(255,255,255,0.22)"
+        strokeWidth="1.5"
+      />
+      <ellipse
+        cx="100"
+        cy="100"
+        rx="76"
+        ry="96"
+        fill="none"
+        stroke="rgba(255,255,255,0.16)"
+        strokeWidth="1.2"
+      />
+      <ellipse
+        cx="100"
+        cy="100"
+        rx="96"
+        ry="38"
+        fill="none"
+        stroke="rgba(255,255,255,0.22)"
+        strokeWidth="1.5"
+      />
+      <ellipse
+        cx="100"
+        cy="100"
+        rx="96"
+        ry="72"
+        fill="none"
+        stroke="rgba(255,255,255,0.14)"
+        strokeWidth="1.2"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Curved left brand panel shared by AuthModal and AdminLoginGate.
+ */
+function BrandLeftPanel({ headline, kicker, description, badgeText }) {
+  return (
+    <div className="relative md:col-span-5 bg-gradient-to-br from-[#1B4332] via-[#22543D] to-[#123023] text-white p-7 sm:p-8 flex flex-col justify-between overflow-hidden min-h-[220px] md:min-h-[540px]">
+      {/* Curved white wave on right edge (desktop) */}
+      <svg
+        viewBox="0 0 80 600"
+        preserveAspectRatio="none"
+        className="hidden md:block absolute top-0 right-0 h-full w-12 text-white pointer-events-none z-10"
+        aria-hidden="true"
+      >
+        <path
+          d="M80,0 L80,600 L18,600 C56,430 62,180 18,0 Z"
+          fill="currentColor"
+        />
+      </svg>
+
+      {/* Floating 3D Grid Spheres */}
+      <GridSphere
+        idPrefix="sph-main"
+        className="w-40 h-40 sm:w-48 sm:h-48 absolute -bottom-10 right-6 md:right-10 drop-shadow-[0_24px_35px_rgba(0,0,0,0.4)] animate-float-slow pointer-events-none"
+      />
+      <GridSphere
+        idPrefix="sph-left"
+        className="w-36 h-36 sm:w-44 sm:h-44 absolute -bottom-16 -left-12 opacity-90 drop-shadow-[0_18px_28px_rgba(0,0,0,0.35)] animate-float-reverse pointer-events-none"
+      />
+      <GridSphere
+        idPrefix="sph-top"
+        className="w-16 h-16 absolute top-14 right-10 opacity-45 animate-float-reverse pointer-events-none hidden md:block"
+      />
+
+      {/* Top Logo */}
+      <div className="relative z-20 flex items-center gap-2.5">
+        <img
+          src="/logo.jpg"
+          alt="GRAMSETU"
+          className="w-9 h-9 rounded-full object-cover border-2 border-white/80 shadow-md bg-white"
+        />
+        <div>
+          <div className="font-serif-display text-base font-extrabold tracking-tight leading-none">
+            GRAMSETU
+          </div>
+          <div className="text-[10px] text-[#A7F3D0] tracking-wider uppercase mt-0.5">
+            Gaon to Growth
+          </div>
+        </div>
+      </div>
+
+      {/* Center Welcome Copy */}
+      <div className="relative z-20 my-6 md:my-auto pr-4">
+        {badgeText && (
+          <span className="inline-block text-[10px] font-bold uppercase tracking-widest bg-white/15 border border-white/20 text-[#FDE68A] px-2.5 py-1 rounded-full mb-3">
+            {badgeText}
+          </span>
+        )}
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight uppercase leading-tight">
+          {headline}
+        </h2>
+        <p className="text-[11px] font-bold tracking-widest uppercase text-[#A7F3D0] mt-2">
+          {kicker}
+        </p>
+        <p className="text-xs text-white/80 leading-relaxed mt-3 max-w-xs">
+          {description}
+        </p>
+      </div>
+
+      <div className="relative z-20 hidden md:block text-[10px] text-white/60">
+        Direct Rural Commerce · B2C &amp; Collective B2B
+      </div>
+    </div>
+  );
+}
+
 const ENTITY_TYPES = [
   'Individual',
   'Shop / Trader',
@@ -60,6 +192,8 @@ export function AuthModal({
   const [signupStep, setSignupStep] = useState(1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [entityType, setEntityType] = useState('Individual');
@@ -142,355 +276,469 @@ export function AuthModal({
     }
   };
 
+  const animKey = `${mode}-${role}-${signupStep}`;
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[#FAF9F5] border border-[#DCD6C8] rounded-3xl max-w-md w-full overflow-hidden shadow-2xl my-auto animate-fade-up">
-        {/* Header */}
-        <div className="bg-[#1B4332] text-white px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-[#FBBF24]" />
-            <div>
-              <h3 className="font-serif-display text-lg font-bold leading-tight">
-                {mode === 'login' ? 'Sign In to GRAMSETU AI' : 'Create Account'}
-              </h3>
-              <p className="text-[11px] text-[#D1FAE5]">
-                Separate Buyer & Producer (Seller) profiles
-              </p>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-white/10 cursor-pointer">
+    <div className="fixed inset-0 z-50 bg-[#0F261C]/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+      <div className="bg-white border border-[#E2DDD2] rounded-[28px] max-w-4xl w-full overflow-hidden shadow-[0_30px_70px_-15px_rgba(15,38,28,0.45)] my-auto grid md:grid-cols-12 animate-fade-up relative">
+        {/* Left Curved Brand Panel */}
+        <BrandLeftPanel
+          headline={mode === 'login' ? 'Welcome Back' : 'Join Gramsetu'}
+          kicker={
+            role === 'seller'
+              ? 'Producer & SHG Collective Portal'
+              : 'Direct Rural Marketplace'
+          }
+          description={
+            mode === 'login'
+              ? 'Sign in to manage orders, collective bulk RFQs, and direct artisan connections in one place.'
+              : 'Create your account to buy retail/wholesale or register as a verified rural producer.'
+          }
+          badgeText={role === 'seller' ? 'Seller / Producer' : 'Buyer Account'}
+        />
+
+        {/* Right Form Panel */}
+        <div className="md:col-span-7 bg-white p-6 sm:p-8 flex flex-col justify-center relative">
+          <button
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-[#1B4332] hover:bg-[#F4F5F7] transition-colors cursor-pointer"
+          >
             <X className="w-4 h-4" />
           </button>
-        </div>
 
-        <div className="p-6 space-y-4">
-          {/* Role Switcher: Buyer vs Seller */}
-          <div className="grid grid-cols-2 gap-2 bg-[#EFECE4] p-1 rounded-2xl">
-            {[
-              { id: 'buyer', label: 'Buyer Account', icon: User },
-              { id: 'seller', label: 'Seller / Producer', icon: Store },
-            ].map((item) => {
-              const Icon = item.icon;
-              const active = role === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setRole(item.id);
-                    setSignupStep(1);
-                  }}
-                  className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    active
-                      ? 'bg-[#1B4332] text-white shadow-xs'
-                      : 'text-[#43524B] hover:text-[#1B4332]'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Login / Sign Up Tabs */}
-          <div className="flex border-b border-[#E5E0D5] text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setSignupStep(1);
-              }}
-              className={`flex-1 pb-2 border-b-2 cursor-pointer ${
-                mode === 'login'
-                  ? 'border-[#D97706] text-[#1B4332]'
-                  : 'border-transparent text-[#5C6B63]'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signup');
-                setSignupStep(1);
-              }}
-              className={`flex-1 pb-2 border-b-2 cursor-pointer ${
-                mode === 'signup'
-                  ? 'border-[#D97706] text-[#1B4332]'
-                  : 'border-transparent text-[#5C6B63]'
-              }`}
-            >
-              Sign Up
-            </button>
-          </div>
-
-          {/* Google OAuth */}
-          <button
-            type="button"
-            onClick={handleGoogle}
-            disabled={loading}
-            className="w-full bg-white hover:bg-slate-50 border border-[#D8D3C8] rounded-xl py-2.5 px-4 flex items-center justify-center gap-2.5 text-xs font-bold text-[#1A2421] shadow-2xs cursor-pointer transition-colors"
-          >
-            <GoogleIcon />
-            Continue with Google ({role === 'seller' ? 'Seller' : 'Buyer'})
-          </button>
-
-          <div className="flex items-center gap-2 text-[11px] text-[#8C9992]">
-            <div className="flex-1 h-px bg-[#E5E0D5]" />
-            <span>OR WITH EMAIL</span>
-            <div className="flex-1 h-px bg-[#E5E0D5]" />
-          </div>
-
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-xl">
-              {error}
-            </div>
-          )}
-          {info && (
-            <div className="bg-[#E8F3EC] border border-[#B7DEC6] text-[#1B4332] text-xs p-3 rounded-xl">
-              {info}
-            </div>
-          )}
-
-          <form
-            onSubmit={(e) => {
-              const maxSteps = role === 'seller' ? 3 : 2;
-              if (mode === 'signup' && signupStep < maxSteps) {
-                e.preventDefault();
-                setSignupStep((s) => s + 1);
-                return;
-              }
-              handleSubmit(e);
-            }}
-            className="space-y-3 text-xs"
-          >
-            {mode === 'signup' && (
-              <div className="flex items-center justify-between text-[11px] font-bold text-[#1B4332] bg-[#E8F3EC] px-3 py-1.5 rounded-xl">
-                <span>
-                  Step {signupStep} of {role === 'seller' ? 3 : 2}
-                </span>
-                <span>
-                  {role === 'buyer'
-                    ? signupStep === 1
-                      ? 'Personal Details'
-                      : 'Account Credentials'
-                    : signupStep === 1
-                    ? 'Business / Seller Type'
-                    : signupStep === 2
-                    ? 'Categories & Location'
-                    : 'Contact & Credentials'}
-                </span>
-              </div>
-            )}
-
-            {/* BUYER SIGNUP: Step 1 -> Name & Phone */}
-            {mode === 'signup' && role === 'buyer' && signupStep === 1 && (
-              <div className="space-y-3">
-                <div>
-                  <label className="font-semibold text-[#43524B]">Full Name</label>
-                  <input
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Your full name"
-                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold text-[#43524B]">Mobile Number</label>
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98765 43210"
-                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* SELLER SIGNUP: Step 1 -> Entity Type & Shop Name */}
-            {mode === 'signup' && role === 'seller' && signupStep === 1 && (
-              <div className="space-y-3 p-3.5 rounded-xl bg-[#E8F3EC]/60 border border-[#CBE2D3]">
-                <div>
-                  <label className="font-semibold text-[#1B4332]">Seller / Business Type</label>
-                  <select
-                    value={entityType}
-                    onChange={(e) => setEntityType(e.target.value)}
-                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none"
-                  >
-                    {ENTITY_TYPES.map((et) => (
-                      <option key={et} value={et}>{et}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="font-semibold text-[#1B4332]">Shop / SHG / Farm Name</label>
-                  <input
-                    required
-                    value={shopName}
-                    onChange={(e) => setShopName(e.target.value)}
-                    placeholder="e.g., Bargarh Handloom Co-op"
-                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* SELLER SIGNUP: Step 2 -> Multi-Categories & Location */}
-            {mode === 'signup' && role === 'seller' && signupStep === 2 && (
-              <div className="space-y-3 p-3.5 rounded-xl bg-[#E8F3EC]/60 border border-[#CBE2D3]">
-                {categories.length > 0 && (
-                  <div>
-                    <label className="font-semibold text-[#1B4332] block mb-1">
-                      Product Categories You Sell (Select one or more)
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {categories.map((cat) => {
-                        const active = sellingCategories.includes(cat.id);
-                        return (
-                          <button
-                            type="button"
-                            key={cat.id}
-                            onClick={() => toggleCategory(cat.id)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
-                              active
-                                ? 'bg-[#1B4332] text-white border-[#1B4332]'
-                                : 'bg-white text-[#43524B] border-[#D8D3C8]'
-                            }`}
-                          >
-                            {active ? '✓ ' : '+ '}{cat.name}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    value={state}
-                    onChange={(e) => setState(e.target.value)}
-                    className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                  >
-                    {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
-                      <option key={st}>{st}</option>
-                    ))}
-                  </select>
-                  <input
-                    required
-                    value={district}
-                    onChange={(e) => setDistrict(e.target.value)}
-                    placeholder="District"
-                    className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                  />
-                  <input
-                    value={block}
-                    onChange={(e) => setBlock(e.target.value)}
-                    placeholder="Block"
-                    className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                  />
-                  <input
-                    required
-                    value={village}
-                    onChange={(e) => setVillage(e.target.value)}
-                    placeholder="Village"
-                    className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* SELLER SIGNUP: Step 3 -> Contact Name & Mobile */}
-            {mode === 'signup' && role === 'seller' && signupStep === 3 && (
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="font-semibold text-[#43524B]">Full Name</label>
-                  <input
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Your full name"
-                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold text-[#43524B]">Mobile Number</label>
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98765 43210"
-                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Email & Password shown on Login OR Final Step of Sign Up */}
-            {(mode === 'login' ||
-              (mode === 'signup' && ((role === 'buyer' && signupStep === 2) || (role === 'seller' && signupStep === 3)))) && (
-              <>
-                <div>
-                  <label className="font-semibold text-[#43524B]">Email Address</label>
-                  <div className="relative mt-1">
-                    <Mail className="w-3.5 h-3.5 text-[#8C9992] absolute left-3 top-2.5" />
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full pl-9 pr-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="font-semibold text-[#43524B]">Password</label>
-                  <div className="relative mt-1">
-                    <Lock className="w-3.5 h-3.5 text-[#8C9992] absolute left-3 top-2.5" />
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Minimum 6 characters"
-                      className="w-full pl-9 pr-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
-                    />
-                  </div>
-                </div>
-              </>
-            )}
-
-            <div className="flex gap-2 pt-1">
-              {mode === 'signup' && signupStep > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setSignupStep((s) => s - 1)}
-                  className="px-4 py-2.5 border border-[#D8D3C8] bg-white rounded-xl font-bold text-[#43524B] cursor-pointer"
-                >
-                  Back
-                </button>
-              )}
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex-1 bg-[#1B4332] hover:bg-[#143326] text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+          <div className="max-w-md w-full mx-auto space-y-4">
+            {/* Heading */}
+            <div>
+              <h3 className="text-2xl font-extrabold text-[#1A2421] tracking-tight">
+                {mode === 'login' ? 'Sign in' : 'Create account'}
+              </h3>
+              <p className="text-xs text-[#5C6B63] mt-0.5">
                 {mode === 'login'
-                  ? `Sign In as ${role === 'seller' ? 'Seller' : 'Buyer'}`
-                  : signupStep < (role === 'seller' ? 3 : 2)
-                  ? 'Next Step →'
-                  : `Create ${role === 'seller' ? 'Seller' : 'Buyer'} Account`}
+                  ? 'Use your email or Google account to continue'
+                  : 'Separate Buyer & Producer (Seller) profiles'}
+              </p>
+            </div>
+
+            {/* Role Switcher: Buyer vs Seller */}
+            <div className="grid grid-cols-2 gap-1.5 bg-[#F4F5F7] p-1 rounded-xl">
+              {[
+                { id: 'buyer', label: 'Buyer Account', icon: User },
+                { id: 'seller', label: 'Seller / Producer', icon: Store },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = role === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setRole(item.id);
+                      setSignupStep(1);
+                    }}
+                    className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#1B4332] text-white shadow-xs'
+                        : 'text-[#43524B] hover:text-[#1B4332]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Login / Sign Up Tabs */}
+            <div className="flex border-b border-[#EAE5DA] text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setSignupStep(1);
+                }}
+                className={`flex-1 pb-2.5 border-b-2 transition-colors cursor-pointer ${
+                  mode === 'login'
+                    ? 'border-[#D97706] text-[#1B4332]'
+                    : 'border-transparent text-[#8C9992] hover:text-[#43524B]'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signup');
+                  setSignupStep(1);
+                }}
+                className={`flex-1 pb-2.5 border-b-2 transition-colors cursor-pointer ${
+                  mode === 'signup'
+                    ? 'border-[#D97706] text-[#1B4332]'
+                    : 'border-transparent text-[#8C9992] hover:text-[#43524B]'
+                }`}
+              >
+                Sign Up
               </button>
             </div>
-          </form>
+
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-xl animate-auth-row">
+                {error}
+              </div>
+            )}
+            {info && (
+              <div className="bg-[#E8F3EC] border border-[#B7DEC6] text-[#1B4332] text-xs p-3 rounded-xl animate-auth-row">
+                {info}
+              </div>
+            )}
+
+            <form
+              key={animKey}
+              onSubmit={(e) => {
+                const maxSteps = role === 'seller' ? 3 : 2;
+                if (mode === 'signup' && signupStep < maxSteps) {
+                  e.preventDefault();
+                  setSignupStep((s) => s + 1);
+                  return;
+                }
+                handleSubmit(e);
+              }}
+              className="space-y-3 text-xs"
+            >
+              {mode === 'signup' && (
+                <div
+                  style={{ animationDelay: '0ms' }}
+                  className="animate-auth-row flex items-center justify-between text-[11px] font-bold text-[#1B4332] bg-[#E8F3EC] px-3 py-1.5 rounded-xl"
+                >
+                  <span>
+                    Step {signupStep} of {role === 'seller' ? 3 : 2}
+                  </span>
+                  <span>
+                    {role === 'buyer'
+                      ? signupStep === 1
+                        ? 'Personal Details'
+                        : 'Account Credentials'
+                      : signupStep === 1
+                      ? 'Business / Seller Type'
+                      : signupStep === 2
+                      ? 'Categories & Location'
+                      : 'Contact & Credentials'}
+                  </span>
+                </div>
+              )}
+
+              {/* BUYER SIGNUP: Step 1 -> Name & Phone */}
+              {mode === 'signup' && role === 'buyer' && signupStep === 1 && (
+                <div className="space-y-3">
+                  <div
+                    style={{ animationDelay: '40ms' }}
+                    className="animate-auth-row bg-[#F4F5F7] rounded-xl px-3.5 py-2.5 border border-transparent focus-within:border-[#1B4332] focus-within:bg-white transition-all"
+                  >
+                    <label className="block text-[10px] font-semibold text-[#64748B]">
+                      Full Name
+                    </label>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <User className="w-3.5 h-3.5 text-[#8C9992] shrink-0" />
+                      <input
+                        required
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Your full name"
+                        className="w-full bg-transparent outline-none text-[#1A2421] font-medium"
+                      />
+                    </div>
+                  </div>
+                  <div
+                    style={{ animationDelay: '90ms' }}
+                    className="animate-auth-row bg-[#F4F5F7] rounded-xl px-3.5 py-2.5 border border-transparent focus-within:border-[#1B4332] focus-within:bg-white transition-all"
+                  >
+                    <label className="block text-[10px] font-semibold text-[#64748B]">
+                      Mobile Number
+                    </label>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <Phone className="w-3.5 h-3.5 text-[#8C9992] shrink-0" />
+                      <input
+                        type="tel"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+91 98765 43210"
+                        className="w-full bg-transparent outline-none text-[#1A2421] font-medium"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SELLER SIGNUP: Step 1 -> Entity Type & Shop Name */}
+              {mode === 'signup' && role === 'seller' && signupStep === 1 && (
+                <div className="space-y-3">
+                  <div
+                    style={{ animationDelay: '40ms' }}
+                    className="animate-auth-row bg-[#F4F5F7] rounded-xl px-3.5 py-2.5 border border-transparent focus-within:border-[#1B4332] focus-within:bg-white transition-all"
+                  >
+                    <label className="block text-[10px] font-semibold text-[#64748B]">
+                      Seller / Business Type
+                    </label>
+                    <select
+                      value={entityType}
+                      onChange={(e) => setEntityType(e.target.value)}
+                      className="w-full mt-0.5 bg-transparent outline-none text-[#1A2421] font-semibold"
+                    >
+                      {ENTITY_TYPES.map((et) => (
+                        <option key={et} value={et}>
+                          {et}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div
+                    style={{ animationDelay: '90ms' }}
+                    className="animate-auth-row bg-[#F4F5F7] rounded-xl px-3.5 py-2.5 border border-transparent focus-within:border-[#1B4332] focus-within:bg-white transition-all"
+                  >
+                    <label className="block text-[10px] font-semibold text-[#64748B]">
+                      Shop / SHG / Farm Name
+                    </label>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <Store className="w-3.5 h-3.5 text-[#8C9992] shrink-0" />
+                      <input
+                        required
+                        value={shopName}
+                        onChange={(e) => setShopName(e.target.value)}
+                        placeholder="e.g., Bargarh Handloom Co-op"
+                        className="w-full bg-transparent outline-none text-[#1A2421] font-medium"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SELLER SIGNUP: Step 2 -> Multi-Categories & Location */}
+              {mode === 'signup' && role === 'seller' && signupStep === 2 && (
+                <div className="space-y-3 animate-auth-row">
+                  {categories.length > 0 && (
+                    <div className="bg-[#F4F5F7] rounded-xl p-3">
+                      <label className="font-semibold text-[#1B4332] block mb-1.5 text-[11px]">
+                        Product Categories You Sell
+                      </label>
+                      <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                        {categories.map((cat) => {
+                          const active = sellingCategories.includes(cat.id);
+                          return (
+                            <button
+                              type="button"
+                              key={cat.id}
+                              onClick={() => toggleCategory(cat.id)}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                                active
+                                  ? 'bg-[#1B4332] text-white border-[#1B4332]'
+                                  : 'bg-white text-[#43524B] border-[#D8D3C8]'
+                              }`}
+                            >
+                              {active ? '✓ ' : '+ '}
+                              {cat.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={state}
+                      onChange={(e) => setState(e.target.value)}
+                      className="px-3 py-2.5 bg-[#F4F5F7] rounded-xl outline-none font-medium"
+                    >
+                      {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
+                        <option key={st}>{st}</option>
+                      ))}
+                    </select>
+                    <input
+                      required
+                      value={district}
+                      onChange={(e) => setDistrict(e.target.value)}
+                      placeholder="District"
+                      className="px-3 py-2.5 bg-[#F4F5F7] rounded-xl outline-none focus:ring-1 focus:ring-[#1B4332]"
+                    />
+                    <input
+                      value={block}
+                      onChange={(e) => setBlock(e.target.value)}
+                      placeholder="Block"
+                      className="px-3 py-2.5 bg-[#F4F5F7] rounded-xl outline-none focus:ring-1 focus:ring-[#1B4332]"
+                    />
+                    <div className="relative">
+                      <MapPin className="w-3.5 h-3.5 text-[#8C9992] absolute left-2.5 top-3" />
+                      <input
+                        required
+                        value={village}
+                        onChange={(e) => setVillage(e.target.value)}
+                        placeholder="Village"
+                        className="w-full pl-8 pr-3 py-2.5 bg-[#F4F5F7] rounded-xl outline-none focus:ring-1 focus:ring-[#1B4332]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SELLER SIGNUP: Step 3 -> Contact Name & Mobile */}
+              {mode === 'signup' && role === 'seller' && signupStep === 3 && (
+                <div className="grid grid-cols-2 gap-2.5 animate-auth-row">
+                  <div className="bg-[#F4F5F7] rounded-xl px-3 py-2 border border-transparent focus-within:border-[#1B4332] focus-within:bg-white">
+                    <label className="block text-[10px] font-semibold text-[#64748B]">Full Name</label>
+                    <input
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Your name"
+                      className="w-full mt-0.5 bg-transparent outline-none font-medium"
+                    />
+                  </div>
+                  <div className="bg-[#F4F5F7] rounded-xl px-3 py-2 border border-transparent focus-within:border-[#1B4332] focus-within:bg-white">
+                    <label className="block text-[10px] font-semibold text-[#64748B]">Mobile</label>
+                    <input
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 98765..."
+                      className="w-full mt-0.5 bg-transparent outline-none font-medium"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Email & Password shown on Login OR Final Step of Sign Up */}
+              {(mode === 'login' ||
+                (mode === 'signup' &&
+                  ((role === 'buyer' && signupStep === 2) ||
+                    (role === 'seller' && signupStep === 3)))) && (
+                <>
+                  <div
+                    style={{ animationDelay: '45ms' }}
+                    className="animate-auth-row bg-[#F4F5F7] rounded-xl px-3.5 py-2.5 border border-transparent focus-within:border-[#1B4332] focus-within:bg-white transition-all"
+                  >
+                    <label className="block text-[10px] font-semibold text-[#64748B]">
+                      Email address
+                    </label>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <Mail className="w-3.5 h-3.5 text-[#8C9992] shrink-0" />
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full bg-transparent outline-none text-[#1A2421] font-medium"
+                      />
+                    </div>
+                  </div>
+
+                  <div
+                    style={{ animationDelay: '95ms' }}
+                    className="animate-auth-row bg-[#F4F5F7] rounded-xl px-3.5 py-2.5 border border-transparent focus-within:border-[#1B4332] focus-within:bg-white transition-all"
+                  >
+                    <label className="block text-[10px] font-semibold text-[#64748B]">
+                      Password
+                    </label>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <Lock className="w-3.5 h-3.5 text-[#8C9992] shrink-0" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full bg-transparent outline-none text-[#1A2421] font-medium"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="text-[10px] font-extrabold tracking-wider uppercase text-[#1B4332] hover:text-[#D97706] flex items-center gap-1 cursor-pointer shrink-0"
+                      >
+                        {showPassword ? (
+                          <>
+                            <EyeOff className="w-3 h-3" /> HIDE
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="w-3 h-3" /> SHOW
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {mode === 'login' && (
+                    <div
+                      style={{ animationDelay: '130ms' }}
+                      className="animate-auth-row flex items-center justify-between text-[11px] text-[#5C6B63] pt-0.5"
+                    >
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="rounded border-[#D8D3C8] accent-[#1B4332]"
+                        />
+                        Remember me
+                      </label>
+                      <span className="text-[#2D6A4F] font-semibold">
+                        Secure Supabase Auth
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div
+                style={{ animationDelay: '165ms' }}
+                className="animate-auth-row flex gap-2 pt-1"
+              >
+                {mode === 'signup' && signupStep > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setSignupStep((s) => s - 1)}
+                    className="px-4 py-2.5 border border-[#D8D3C8] bg-white hover:bg-[#FAF9F5] rounded-xl font-bold text-[#43524B] cursor-pointer"
+                  >
+                    Back
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 bg-[#1B4332] hover:bg-[#143326] text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer btn-hover shadow-sm"
+                >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {mode === 'login'
+                    ? `Sign In as ${role === 'seller' ? 'Seller' : 'Buyer'}`
+                    : signupStep < (role === 'seller' ? 3 : 2)
+                    ? 'Next Step →'
+                    : `Create ${role === 'seller' ? 'Seller' : 'Buyer'} Account`}
+                </button>
+              </div>
+            </form>
+
+            {/* Divider + Google OAuth */}
+            <div className="space-y-3 pt-1">
+              <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-[#8C9992]">
+                <div className="flex-1 h-px bg-[#EAE5DA]" />
+                <span>OR CONTINUE WITH</span>
+                <div className="flex-1 h-px bg-[#EAE5DA]" />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGoogle}
+                disabled={loading}
+                className="w-full bg-white hover:bg-[#FAF9F5] border border-[#E2DDD2] rounded-xl py-2.5 px-4 flex items-center justify-center gap-2.5 text-xs font-bold text-[#1A2421] shadow-2xs cursor-pointer transition-colors"
+              >
+                <GoogleIcon />
+                Continue with Google ({role === 'seller' ? 'Seller' : 'Buyer'})
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -506,6 +754,7 @@ export function AdminLoginGate({
 }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -535,96 +784,137 @@ export function AdminLoginGate({
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-7 shadow-xl space-y-5 animate-fade-up">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="w-10 h-10 rounded-xl bg-[#1B4332] text-[#FBBF24] flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5" />
-            </span>
-            <div>
-              <h2 className="text-lg font-extrabold text-slate-900">Admin Panel Login</h2>
-              <p className="text-xs text-slate-500">Private /admin access · No public signup</p>
-            </div>
-          </div>
-          <button
-            onClick={onNavigateHome}
-            className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Website
-          </button>
-        </div>
+    <div className="min-h-screen bg-[#FAF9F5] flex items-center justify-center p-4">
+      <div className="bg-white border border-[#E2DDD2] rounded-[28px] max-w-4xl w-full overflow-hidden shadow-[0_30px_70px_-15px_rgba(27,67,50,0.22)] grid md:grid-cols-12 animate-fade-up">
+        <BrandLeftPanel
+          headline="Admin Portal"
+          kicker="Private Governance Console"
+          description="Verify rural sellers, coordinate collective bulk RFQs, and monitor marketplace operations securely."
+          badgeText="Private /admin Access"
+        />
 
-        {currentUser && currentProfile && currentProfile.role !== 'admin' && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 space-y-2">
-            <div>
-              Signed in as <strong>{currentProfile.email}</strong> (Role:{' '}
-              <strong className="uppercase">{currentProfile.role}</strong>). Only accounts with{' '}
-              <code>role = &apos;admin&apos;</code> in Supabase <code>profiles</code> can open <code>/admin</code>.
+        <div className="md:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
+          <div className="max-w-md w-full mx-auto space-y-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="w-10 h-10 rounded-xl bg-[#1B4332] text-[#FBBF24] flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5" />
+                </span>
+                <div>
+                  <h2 className="text-xl font-extrabold text-[#1A2421]">Admin Sign in</h2>
+                  <p className="text-xs text-[#5C6B63]">No public registration allowed</p>
+                </div>
+              </div>
+              <button
+                onClick={onNavigateHome}
+                className="text-xs font-semibold text-[#5C6B63] hover:text-[#1B4332] flex items-center gap-1 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Website
+              </button>
             </div>
+
+            {currentUser && currentProfile && currentProfile.role !== 'admin' && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 space-y-2">
+                <div>
+                  Signed in as <strong>{currentProfile.email}</strong> (Role:{' '}
+                  <strong className="uppercase">{currentProfile.role}</strong>). Only accounts with{' '}
+                  <code>role = &apos;admin&apos;</code> in Supabase <code>profiles</code> can open <code>/admin</code>.
+                </div>
+                <button
+                  onClick={onSignOut}
+                  className="bg-amber-900 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+                >
+                  Sign Out &amp; Switch Account
+                </button>
+              </div>
+            )}
+
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-xl">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleAdminLogin} className="space-y-3.5 text-xs">
+              <div className="animate-auth-row bg-[#F4F5F7] rounded-xl px-3.5 py-2.5 border border-transparent focus-within:border-[#1B4332] focus-within:bg-white transition-all">
+                <label className="block text-[10px] font-semibold text-[#64748B]">
+                  Admin Email
+                </label>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <Mail className="w-3.5 h-3.5 text-[#8C9992] shrink-0" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@gramsetu.ai"
+                    className="w-full bg-transparent outline-none text-[#1A2421] font-medium"
+                  />
+                </div>
+              </div>
+
+              <div
+                style={{ animationDelay: '60ms' }}
+                className="animate-auth-row bg-[#F4F5F7] rounded-xl px-3.5 py-2.5 border border-transparent focus-within:border-[#1B4332] focus-within:bg-white transition-all"
+              >
+                <label className="block text-[10px] font-semibold text-[#64748B]">
+                  Password
+                </label>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <Lock className="w-3.5 h-3.5 text-[#8C9992] shrink-0" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full bg-transparent outline-none text-[#1A2421] font-medium"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="text-[10px] font-extrabold tracking-wider uppercase text-[#1B4332] hover:text-[#D97706] flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    {showPassword ? (
+                      <>
+                        <EyeOff className="w-3 h-3" /> HIDE
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-3 h-3" /> SHOW
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-[#1B4332] hover:bg-[#143326] text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer btn-hover"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                Sign In to Admin Panel
+              </button>
+            </form>
+
+            <div className="flex items-center gap-2 text-[10px] font-semibold text-[#8C9992]">
+              <div className="flex-1 h-px bg-[#EAE5DA]" />
+              <span>OR ADMIN GOOGLE</span>
+              <div className="flex-1 h-px bg-[#EAE5DA]" />
+            </div>
+
             <button
-              onClick={onSignOut}
-              className="bg-amber-900 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+              type="button"
+              onClick={handleGoogleAdmin}
+              disabled={loading}
+              className="w-full bg-white hover:bg-[#FAF9F5] border border-[#E2DDD2] rounded-xl py-2.5 px-4 flex items-center justify-center gap-2.5 text-xs font-bold text-[#1A2421] cursor-pointer"
             >
-              Sign Out & Switch Account
+              <GoogleIcon />
+              Sign in with Google (Admin)
             </button>
           </div>
-        )}
-
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-xl">
-            {error}
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={handleGoogleAdmin}
-          disabled={loading}
-          className="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 flex items-center justify-center gap-2.5 text-xs font-bold text-slate-800 cursor-pointer"
-        >
-          <GoogleIcon />
-          Sign in with Google (Admin)
-        </button>
-
-        <div className="flex items-center gap-2 text-[11px] text-slate-400">
-          <div className="flex-1 h-px bg-slate-200" />
-          <span>OR ADMIN EMAIL</span>
-          <div className="flex-1 h-px bg-slate-200" />
         </div>
-
-        <form onSubmit={handleAdminLogin} className="space-y-3 text-xs">
-          <div>
-            <label className="font-semibold text-slate-700">Admin Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@gramsetu.ai"
-              className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332]"
-            />
-          </div>
-          <div>
-            <label className="font-semibold text-slate-700">Password</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332]"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-[#1B4332] hover:bg-[#143326] text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer"
-          >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            Sign In to Admin Panel
-          </button>
-        </form>
       </div>
     </div>
   );
@@ -785,7 +1075,8 @@ export function CompleteProfileModal({
                               : 'bg-white text-[#43524B] border-[#D8D3C8]'
                           }`}
                         >
-                          {active ? '✓ ' : '+ '}{c.name}
+                          {active ? '✓ ' : '+ '}
+                          {c.name}
                         </button>
                       );
                     })}
