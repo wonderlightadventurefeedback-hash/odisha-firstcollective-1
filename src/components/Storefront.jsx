@@ -64,7 +64,7 @@ export default function Storefront({
     <div className="space-y-12 pb-16">
       {/* 1. Hero Section — Pure Handicraft Image + Admin-Controlled Transparency */}
       {activeView === 'home' && (
-        <section className="relative bg-neutral-900 text-white pt-24 pb-24 overflow-hidden">
+        <section className="relative bg-neutral-900 text-white pt-32 pb-32 sm:pt-36 sm:pb-36 overflow-hidden">
           {/* Full-bleed real handicraft & rural product background image (no green tint) */}
           <img
             src={heroImageUrl || REAL_PHOTOS.artisanHero}
