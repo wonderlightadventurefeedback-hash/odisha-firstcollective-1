@@ -1,0 +1,552 @@
+import React, { useState } from 'react';
+import {
+  LayoutDashboard,
+  UserCheck,
+  FolderKanban,
+  Package,
+  ShoppingBag,
+  MessageSquare,
+  IndianRupee,
+  Users,
+  Search,
+  Calendar,
+  Check,
+  X,
+  Plus,
+  History,
+} from 'lucide-react';
+import DashboardShell from './DashboardShell';
+import { RevenueChart, RegionDonutChart, MiniCalendar } from './DashboardWidgets';
+import { formatINR } from '../utils/pricing';
+import ProductVisual from './ProductVisual';
+
+export default function AdminDashboard({
+  sellers,
+  categories,
+  orders,
+  products,
+  enquiries,
+  auditLogs = [],
+  onApproveSeller,
+  onRejectSeller,
+  onAddCategory,
+  onNavigateHome,
+  onExportData,
+}) {
+  const [activeSection, setActiveSection] = useState('overview');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [catName, setCatName] = useState('');
+  const [catSub, setCatSub] = useState('');
+
+  const pendingSellers = sellers.filter((s) => s.status === 'pending');
+  const approvedSellers = sellers.filter((s) => s.status === 'approved');
+  const gmv = orders.reduce((sum, o) => sum + o.total, 0);
+  const avgProductPrice =
+    products.length > 0
+      ? Math.round(products.reduce((s, p) => s + p.retailPrice, 0) / products.length)
+      : 0;
+
+  const menuItems = [
+    { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
+    { id: 'approvals', label: 'Seller Approvals', icon: UserCheck, badge: pendingSellers.length },
+    { id: 'categories', label: 'Manage Categories', icon: FolderKanban },
+    { id: 'products', label: 'All Products', icon: Package },
+    { id: 'orders', label: 'Orders & Shipments', icon: ShoppingBag },
+    { id: 'enquiries', label: 'Wholesale Enquiries', icon: MessageSquare },
+    { id: 'audit', label: 'Audit Logs', icon: History, badge: auditLogs.length },
+  ];
+
+  const handleAddCat = (e) => {
+    e.preventDefault();
+    if (!catName.trim()) return;
+    onAddCategory({
+      id: catName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      name: catName.trim(),
+      subtitle: catSub.trim() || 'Rural artisan products',
+      accent: '#1B4332',
+      bg: '#E8F3EC',
+      visualType: 'bamboo',
+    });
+    setCatName('');
+    setCatSub('');
+  };
+
+  const filteredOrders = orders.filter((o) => {
+    if (statusFilter !== 'All Status' && o.status !== statusFilter) return false;
+    if (searchTerm.trim()) {
+      const q = searchTerm.toLowerCase();
+      return (
+        o.id.toLowerCase().includes(q) ||
+        o.buyerName.toLowerCase().includes(q) ||
+        o.sellerName.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const shippedCount = orders.filter((o) => o.status === 'Shipped' || o.status === 'Delivered').length;
+  const packedCount = orders.filter((o) => o.status === 'Packed').length;
+  const pendingCount = orders.filter((o) => o.status === 'Pending').length;
+  const totalOrd = Math.max(orders.length, 1);
+
+  return (
+    <DashboardShell
+      panelTitle="Admin Panel"
+      panelSubtitle="RuralSetu Admin"
+      menuItems={menuItems}
+      activeSection={activeSection}
+      setActiveSection={setActiveSection}
+      profileName="Super Admin"
+      profileRole="SUPERADMIN"
+      profileInitials="SA"
+      onNavigateHome={onNavigateHome}
+      onExportData={onExportData}
+    >
+      {activeSection === 'overview' && (
+        <div className="space-y-5 animate-fade-up">
+          {/* Subheader Bar matching reference */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-extrabold text-slate-900">Dashboard</h2>
+              <p className="text-xs text-slate-500">
+                Live overview of rural sellers, B2B + B2C orders, earnings & wholesale enquiries
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5">
+                <Search className="w-3.5 h-3.5 text-slate-400" />
+                <input
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search orders, sellers..."
+                  className="text-xs outline-none w-36 sm:w-44"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700">
+                <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <span>12-12-2026</span>
+                <span className="bg-[#1B4332] text-white text-[10px] px-1.5 py-0.5 rounded-md">
+                  Today
+                </span>
+              </div>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
+              >
+                {['All Status', 'Pending', 'Packed', 'Shipped', 'Delivered'].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Main Grid: Left 8/9 cols + Right 3/4 cols */}
+          <div className="grid xl:grid-cols-12 gap-5">
+            <div className="xl:col-span-9 space-y-5">
+              {/* Row 1: 4 Top KPI Cards */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  {
+                    icon: ShoppingBag,
+                    pill: `${orders.length} Active`,
+                    label: 'Total Orders',
+                    value: orders.length,
+                    sub: `${shippedCount} shipped · ${pendingCount} pending`,
+                  },
+                  {
+                    icon: Users,
+                    pill: `${approvedSellers.length} Live`,
+                    label: 'Verified Sellers',
+                    value: approvedSellers.length,
+                    sub: 'Rural SHGs & artisans',
+                  },
+                  {
+                    icon: IndianRupee,
+                    pill: `${orders.length} Txns`,
+                    label: 'Total GMV',
+                    value: formatINR(gmv),
+                    sub: `Avg order: ${formatINR(Math.round(gmv / totalOrd))}`,
+                  },
+                  {
+                    icon: MessageSquare,
+                    pill: `${pendingSellers.length + enquiries.length} Open`,
+                    label: 'Pending Queue',
+                    value: pendingSellers.length + enquiries.length,
+                    sub: `${pendingSellers.length} seller · ${enquiries.length} bulk enq`,
+                  },
+                ].map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <div
+                      key={card.label}
+                      className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs card-hover"
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <span className="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                          {card.pill}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-medium">{card.label}</div>
+                      <div className="text-xl font-extrabold text-slate-900 mt-0.5">{card.value}</div>
+                      <div className="text-[10px] text-slate-400 mt-1">{card.sub}</div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Row 2: 3 Progress / Snapshot Cards */}
+              <div className="grid md:grid-cols-3 gap-4">
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs card-hover space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      B2B Wholesale Share
+                    </span>
+                    <span className="text-[10px] font-bold bg-[#E8F3EC] text-[#1B4332] px-2 py-0.5 rounded-full">
+                      Active
+                    </span>
+                  </div>
+                  <div className="text-lg font-extrabold text-slate-900">{formatINR(gmv)}</div>
+                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-[#1B4332] rounded-full" style={{ width: '78%' }} />
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    B2B bulk + B2C retail settlements
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs card-hover space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Seller Verification
+                    </span>
+                    <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] px-2 py-0.5 rounded-full">
+                      {Math.round((approvedSellers.length / Math.max(sellers.length, 1)) * 100)}% Done
+                    </span>
+                  </div>
+                  <div className="text-lg font-extrabold text-slate-900">
+                    {approvedSellers.length} / {sellers.length}
+                  </div>
+                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#D97706] rounded-full"
+                      style={{
+                        width: `${Math.round((approvedSellers.length / Math.max(sellers.length, 1)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    {pendingSellers.length} awaiting admin approval
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs card-hover space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Catalog Snapshot
+                    </span>
+                    <span className="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                      {products.length} Products
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-lg font-extrabold text-slate-900">
+                      {formatINR(avgProductPrice)}
+                    </span>
+                    <span className="text-[11px] text-slate-500">Avg Retail</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] pt-1">
+                    <span className="text-slate-400">Top Region:</span>
+                    <span className="font-bold text-[#1B4332]">Odisha</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 3: Charts */}
+              <div className="grid md:grid-cols-2 gap-4">
+                <RevenueChart totalEarnings={gmv} />
+                <RegionDonutChart title="Top Rural Regions" />
+              </div>
+
+              {/* Row 4: Order Breakdown Bar */}
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs card-hover space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                      <ShoppingBag className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <div className="text-[11px] text-slate-500">Total Orders</div>
+                      <div className="text-base font-extrabold text-slate-900">{orders.length}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 text-[11px] font-semibold">
+                    <span className="flex items-center gap-1.5 text-emerald-700">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" /> Shipped {shippedCount}
+                    </span>
+                    <span className="flex items-center gap-1.5 text-amber-700">
+                      <span className="w-2 h-2 rounded-full bg-amber-500" /> Packed {packedCount}
+                    </span>
+                    <span className="flex items-center gap-1.5 text-slate-600">
+                      <span className="w-2 h-2 rounded-full bg-slate-400" /> Pending {pendingCount}
+                    </span>
+                  </div>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+                  <div
+                    className="bg-emerald-500 h-full"
+                    style={{ width: `${(shippedCount / totalOrd) * 100}%` }}
+                  />
+                  <div
+                    className="bg-amber-500 h-full"
+                    style={{ width: `${(packedCount / totalOrd) * 100}%` }}
+                  />
+                  <div
+                    className="bg-slate-400 h-full"
+                    style={{ width: `${(pendingCount / totalOrd) * 100}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Calendar + Recent Activity / Pending Approvals */}
+            <div className="xl:col-span-3 space-y-5">
+              <MiniCalendar />
+
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs card-hover space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-slate-900">
+                    Recent Orders & Queue
+                  </h3>
+                  <button
+                    onClick={() => setActiveSection('approvals')}
+                    className="w-6 h-6 rounded-lg bg-[#1B4332] text-white flex items-center justify-center cursor-pointer"
+                    title="Review Approvals"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="space-y-2.5">
+                  {pendingSellers.map((s) => (
+                    <div
+                      key={s.id}
+                      className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">{s.shopName}</div>
+                        <div className="text-[10px] text-amber-800">Pending Approval · {s.state}</div>
+                      </div>
+                      <button
+                        onClick={() => onApproveSeller(s.id)}
+                        className="text-[10px] font-bold bg-[#1B4332] text-white px-2 py-1 rounded-lg cursor-pointer shrink-0"
+                      >
+                        Approve
+                      </button>
+                    </div>
+                  ))}
+
+                  {filteredOrders.slice(0, 4).map((o) => (
+                    <div
+                      key={o.id}
+                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">{o.buyerName}</div>
+                        <div className="text-[10px] text-slate-500">
+                          {o.id} · {o.createdAt}
+                        </div>
+                      </div>
+                      <span className="text-xs font-extrabold text-[#1B4332] shrink-0">
+                        {formatINR(o.total)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'approvals' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-slate-900">Seller Registration Approvals</h2>
+            <span className="text-xs font-bold bg-[#FEF3C7] text-[#92400E] px-3 py-1 rounded-full">
+              {pendingSellers.length} Pending
+            </span>
+          </div>
+
+          {pendingSellers.length === 0 ? (
+            <p className="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl">
+              No pending seller applications right now.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {pendingSellers.map((s) => (
+                <div key={s.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-bold text-sm text-slate-900">{s.shopName}</div>
+                    <div className="text-xs text-slate-500">
+                      {s.name} · {s.village}, {s.district}, {s.state}
+                    </div>
+                    <p className="text-xs text-slate-600 mt-1">{s.story}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => onApproveSeller(s.id)}
+                      className="bg-[#1B4332] text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1 cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5" /> Approve
+                    </button>
+                    <button
+                      onClick={() => onRejectSeller(s.id)}
+                      className="bg-red-50 text-red-700 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" /> Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <h3 className="text-sm font-bold text-slate-900 pt-4 border-t border-slate-100">
+            Verified Rural Sellers ({approvedSellers.length})
+          </h3>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {approvedSellers.map((s) => (
+              <div key={s.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <div className="font-bold text-slate-900">{s.shopName}</div>
+                <div className="text-slate-500">{s.name} · {s.state}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'categories' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 max-w-2xl animate-fade-up">
+          <h2 className="text-lg font-bold text-slate-900">Manage Marketplace Categories</h2>
+          <form onSubmit={handleAddCat} className="space-y-3 text-xs">
+            <input
+              required
+              value={catName}
+              onChange={(e) => setCatName(e.target.value)}
+              placeholder="New category name (e.g., Tribal Metalwork)"
+              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-[#1B4332]"
+            />
+            <div className="flex gap-2">
+              <input
+                value={catSub}
+                onChange={(e) => setCatSub(e.target.value)}
+                placeholder="Subcategories (e.g., Dhokra, brassware)"
+                className="flex-1 px-3.5 py-2.5 border border-slate-200 rounded-xl outline-none"
+              />
+              <button
+                type="submit"
+                className="bg-[#1B4332] text-white font-bold px-5 py-2.5 rounded-xl cursor-pointer"
+              >
+                Add Category
+              </button>
+            </div>
+          </form>
+          <div className="grid sm:grid-cols-2 gap-2.5 pt-2">
+            {categories.map((c) => (
+              <div key={c.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <div className="font-bold text-[#1B4332]">{c.name}</div>
+                <div className="text-slate-500">{c.subtitle}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'products' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
+          <h2 className="text-lg font-bold text-slate-900">All Marketplace Products ({products.length})</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {products.map((p) => (
+              <div key={p.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex gap-3 items-center">
+                <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0">
+                  <ProductVisual type={p.visualType} />
+                </div>
+                <div className="min-w-0 text-xs">
+                  <div className="font-bold text-slate-900 truncate">{p.title}</div>
+                  <div className="text-slate-500">
+                    Retail {formatINR(p.retailPrice)} · Bulk {formatINR(p.wholesalePrice)}
+                  </div>
+                  <div className="text-[11px] text-[#1B4332] font-semibold">Stock: {p.stock}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'orders' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
+          <h2 className="text-lg font-bold text-slate-900">All Orders & Transactions ({orders.length})</h2>
+          <div className="space-y-2.5">
+            {orders.map((o) => (
+              <div key={o.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-2 text-xs">
+                <div>
+                  <div className="font-bold text-slate-900">
+                    {o.id} · {o.buyerName} <span className="text-slate-400">({o.buyerType})</span>
+                  </div>
+                  <div className="text-slate-500">Seller: {o.sellerName} · {o.createdAt}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-extrabold text-[#1B4332] text-sm">{formatINR(o.total)}</div>
+                  <div className="text-[11px] font-semibold text-slate-600">{o.status}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'enquiries' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
+          <h2 className="text-lg font-bold text-slate-900">Wholesale Bulk Enquiries ({enquiries.length})</h2>
+          <div className="space-y-3">
+            {enquiries.map((e) => (
+              <div key={e.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <div className="flex justify-between font-bold">
+                  <span>{e.productTitle} — {e.buyerName}</span>
+                  <span className="text-[#B45309]">{e.status}</span>
+                </div>
+                <div className="text-slate-600">
+                  Qty: {e.requestedQty} · Target: {formatINR(e.targetPrice)}/unit
+                </div>
+                <p className="text-slate-500 italic">“{e.message}”</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'audit' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-fade-up">
+          <h2 className="text-lg font-bold text-slate-900">Platform Audit Logs ({auditLogs.length})</h2>
+          <div className="space-y-2">
+            {auditLogs.map((log) => (
+              <div key={log.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-wrap justify-between gap-2">
+                <div>
+                  <span className="font-bold text-[#1B4332]">{log.id}</span> ·{' '}
+                  <span className="font-semibold text-slate-800">{log.actor}</span>: {log.action}
+                </div>
+                <span className="text-slate-400">{log.timestamp}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </DashboardShell>
+  );
+}
