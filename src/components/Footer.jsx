@@ -1,15 +1,6 @@
 import React, { useState } from 'react';
 import { Globe, Share2, Mail, Phone, MapPin, Check } from 'lucide-react';
 
-const HERITAGE_MONUMENTS = [
-  { src: '/heritage/jagannath.jpg', name: 'Shree Jagannath Mandir, Puri' },
-  { src: '/heritage/konark.jpg', name: 'Konark Sun Temple, Odisha' },
-  { src: '/heritage/tajmahal.jpg', name: 'Taj Mahal, Agra' },
-  { src: '/heritage/lalqila.jpg', name: 'Lal Qila (Red Fort), Delhi' },
-  { src: '/heritage/konarkwheel.jpg', name: 'Konark Chakra, Odisha' },
-  { src: '/heritage/puri_gate.jpg', name: 'Puri Temple Gate, Odisha' },
-];
-
 export default function Footer({
   tagline,
   onNavigateView,
@@ -32,7 +23,7 @@ export default function Footer({
   };
 
   return (
-    <footer className="bg-[#FAF6F0] border-t border-[#EAE2D6] text-[#43524B] mt-auto pt-6 overflow-hidden">
+    <footer className="bg-[#FDF6E7] border-t border-[#EAE0C8] text-[#43524B] mt-auto pt-6 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
         {/* Top Row: Brand Info (Left) + Newsletter (Right) */}
         <div className="grid md:grid-cols-12 gap-5 items-center pb-4 border-b border-[#EAE2D6]">
@@ -148,23 +139,14 @@ export default function Footer({
         </div>
       </div>
 
-      {/* Real Heritage Monuments Strip (Taj Mahal, Lal Qila, Shree Jagannath Mandir, Konark, Puri Gate) */}
-      <div className="grid grid-cols-3 sm:grid-cols-6 w-full h-20 sm:h-24 overflow-hidden border-t border-[#E2D6C5]">
-        {HERITAGE_MONUMENTS.map((m) => (
-          <div key={m.src} className="relative overflow-hidden group">
-            <img
-              src={m.src}
-              alt={m.name}
-              title={m.name}
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-            />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-1.5 py-1">
-              <div className="text-[9px] font-semibold text-white truncate text-center">
-                {m.name}
-              </div>
-            </div>
-          </div>
-        ))}
+      {/* Village Banner Seamlessly Blended into Footer */}
+      <div className="relative w-full h-28 sm:h-36 overflow-hidden -mt-2">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#FDF6E7] to-transparent z-10" />
+        <img
+          src="/footer-village.jpg"
+          alt="Rural Village Heritage — Gaon to Growth"
+          className="w-full h-full object-cover object-bottom"
+        />
       </div>
     </footer>
   );
