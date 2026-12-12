@@ -648,46 +648,7 @@ export function CompleteProfileModal({
             </div>
           </div>
 
-          {role === 'buyer' ? (
-            <div className="space-y-3">
-              <div>
-                <label className="font-semibold text-[#43524B]">Delivery Address</label>
-                <textarea
-                  required
-                  rows={2}
-                  value={deliveryAddress}
-                  onChange={(e) => setDeliveryAddress(e.target.value)}
-                  placeholder="House no., street, landmark..."
-                  className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                />
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <select
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                  className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                >
-                  {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
-                    <option key={st}>{st}</option>
-                  ))}
-                </select>
-                <input
-                  required
-                  value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
-                  placeholder="District"
-                  className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                />
-                <input
-                  required
-                  value={pincode}
-                  onChange={(e) => setPincode(e.target.value)}
-                  placeholder="PIN Code"
-                  className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                />
-              </div>
-            </div>
-          ) : (
+          {role === 'seller' && (
             <div className="space-y-3 p-3.5 rounded-xl bg-[#E8F3EC]/60 border border-[#CBE2D3]">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>

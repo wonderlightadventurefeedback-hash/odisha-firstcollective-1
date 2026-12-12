@@ -101,12 +101,22 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return;
+    const shouldPromptOnboarding = (user, prof) => {
+      if (!user || !prof || prof.role === 'admin') return false;
+      try {
+        if (localStorage.getItem(`gs_onboarded_${user.id}`) === '1') return false;
+      } catch {
+        // ignore
+      }
+      return !prof.phone || (prof.role === 'seller' && !prof.shopName);
+    };
+
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user) {
         setCurrentUser(session.user);
         const prof = await fetchOrCreateProfile(session.user);
         setCurrentProfile(prof);
-        if (prof && prof.role !== 'admin' && (!prof.phone || (prof.role === 'seller' && !prof.shopName))) {
+        if (shouldPromptOnboarding(session.user, prof)) {
           setShowCompleteProfile(true);
         }
       }
@@ -118,7 +128,7 @@ export default function App() {
           setCurrentUser(session.user);
           const prof = await fetchOrCreateProfile(session.user);
           setCurrentProfile(prof);
-          if (prof && prof.role !== 'admin' && (!prof.phone || (prof.role === 'seller' && !prof.shopName))) {
+          if (shouldPromptOnboarding(session.user, prof)) {
             setShowCompleteProfile(true);
           }
         } else {
@@ -602,6 +612,11 @@ export default function App() {
   const handleSaveCompletedProfile = async (updatedProfile) => {
     setCurrentProfile(updatedProfile);
     await upsertRow('profiles', updatedProfile);
+    try {
+      localStorage.setItem(`gs_onboarded_${updatedProfile.id}`, '1');
+    } catch {
+      // ignore
+    }
     setShowCompleteProfile(false);
 
     if (updatedProfile.role === 'seller') {
@@ -829,7 +844,7 @@ export default function App() {
         onSignOut={handleSignOut}
       />
 
-      <main className="flex-1">
+      <main className={activeView === 'home' ? 'flex-1' : 'flex-1 pt-20'}>
         {(activeView === 'home' || activeView === 'products' || activeView === 'wholesale') && (
           <Storefront
             t={t}
@@ -901,6 +916,7 @@ export default function App() {
             currentUser={currentUser}
             currentProfile={currentProfile}
             products={products}
+            orders={orders}
             wishlist={wishlist}
             onSaveProfile={handleSaveCompletedProfile}
             onToggleWishlist={handleToggleWishlist}
@@ -910,6 +926,8 @@ export default function App() {
             }}
             onQuickAdd={handleAddToCart}
             onNavigateRoute={navigateRoute}
+            onNavigateView={setActiveView}
+            onSignOut={handleSignOut}
           />
         )}
       </main>
@@ -998,7 +1016,16 @@ export default function App() {
         profile={currentProfile}
         categories={categories}
         onSaveProfile={handleSaveCompletedProfile}
-        onClose={() => setShowCompleteProfile(false)}
+        onClose={() => {
+          if (currentUser?.id) {
+            try {
+              localStorage.setItem(`gs_onboarded_${currentUser.id}`, '1');
+            } catch {
+              // ignore
+            }
+          }
+          setShowCompleteProfile(false);
+        }}
       />
 
       {toast && (

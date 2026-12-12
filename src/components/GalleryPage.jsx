@@ -60,7 +60,7 @@ export default function GalleryPage({
     <div
       key={tile.id}
       onClick={() => tile.product && onSelectProduct && onSelectProduct(tile.product)}
-      className={`group relative w-36 h-36 sm:w-44 sm:h-44 rounded-3xl overflow-hidden shrink-0 border border-white/15 bg-[#1B4332] shadow-lg transition-all duration-300 hover:scale-105 hover:z-20 hover:border-[#FBBF24] ${
+      className={`group relative w-36 h-36 sm:w-44 sm:h-44 rounded-3xl overflow-hidden shrink-0 border border-[#E5E0D5] bg-white shadow-sm transition-all duration-300 hover:scale-105 hover:z-20 hover:border-[#1B4332] hover:shadow-xl ${
         tile.product ? 'cursor-pointer' : ''
       }`}
     >
@@ -94,23 +94,23 @@ export default function GalleryPage({
   );
 
   return (
-    <div className="bg-[#143326] text-white min-h-[82vh] py-12 overflow-hidden relative animate-fade-up">
+    <div className="bg-[#FAF9F5] text-[#1A2421] min-h-[82vh] py-10 overflow-hidden relative animate-fade-up">
       {/* Header & Filter Pills */}
       <div className="max-w-6xl mx-auto px-4 mb-10 flex flex-wrap items-center justify-between gap-4 relative z-20">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A] bg-white/10 px-3 py-1 rounded-full border border-white/15">
-            <Camera className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1B4332] bg-[#E8F3EC] px-3 py-1 rounded-full border border-[#CBE2D3]">
+            <Camera className="w-3.5 h-3.5 text-[#D97706]" />
             RuralSetu Visual Showcase
           </span>
-          <h1 className="font-serif-display text-3xl sm:text-4xl font-bold text-white mt-2">
+          <h1 className="font-serif-display text-3xl sm:text-4xl font-bold text-[#1B4332] mt-2">
             Artisan &amp; Product Gallery
           </h1>
-          <p className="text-xs text-[#D1FAE5] mt-1">
+          <p className="text-xs text-[#5C6B63] mt-1">
             Explore verified rural producers, SHGs, and authentic crafts across India.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 bg-[#1B4332] p-1.5 rounded-full border border-white/15">
+        <div className="flex flex-wrap gap-2 bg-white p-1.5 rounded-full border border-[#E5E0D5] shadow-2xs">
           {[
             { id: 'all', label: `All (${sellerTiles.length + productTiles.length})` },
             { id: 'sellers', label: `Sellers (${sellerTiles.length})` },
@@ -121,8 +121,8 @@ export default function GalleryPage({
               onClick={() => setFilter(tab.id)}
               className={`px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
                 filter === tab.id
-                  ? 'bg-[#D97706] text-white'
-                  : 'text-[#D1FAE5] hover:text-white'
+                  ? 'bg-[#1B4332] text-white'
+                  : 'text-[#43524B] hover:text-[#1B4332]'
               }`}
             >
               {tab.label}
@@ -131,13 +131,13 @@ export default function GalleryPage({
         </div>
       </div>
 
-      {/* 3 Staggered Horizontal Mosaic Rows with Side Vignette Fade (matching reference UI) */}
+      {/* 3 Staggered Horizontal Mosaic Rows with Light White Side Vignette Fade */}
       <div className="relative">
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-[#143326] to-transparent z-10" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-[#143326] to-transparent z-10" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-[#FAF9F5] to-transparent z-10" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-[#FAF9F5] to-transparent z-10" />
 
         {combined.length === 0 ? (
-          <div className="max-w-md mx-auto text-center py-16 text-xs text-[#D1FAE5]">
+          <div className="max-w-md mx-auto text-center py-16 text-xs text-[#5C6B63]">
             No seller or product photos in the database yet. Add products in <code>/seller</code> or <code>/admin</code> to populate the gallery.
           </div>
         ) : (
