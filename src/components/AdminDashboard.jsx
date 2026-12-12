@@ -56,6 +56,7 @@ export default function AdminDashboard({
   onDeleteProduct,
   onUpdateOrderStatus,
   onDeleteOrder,
+  onAdminApproveRfq,
   onAdminConfirmRfq,
   onNavigateHome,
   onExportData,
@@ -81,7 +82,9 @@ export default function AdminDashboard({
       ? Math.round(products.reduce((s, p) => s + p.retailPrice, 0) / products.length)
       : 0;
 
-  const pendingRfqsCount = rfqs.filter((r) => r.status !== 'Confirmed & Sent to Sellers' && r.status !== 'Confirmed / Reserved').length;
+  const pendingRfqsCount = rfqs.filter(
+    (r) => r.status !== 'Transferred to Seller(s)' && r.status !== 'Confirmed & Sent to Sellers' && r.status !== 'Confirmed / Reserved'
+  ).length;
 
   const menuItems = [
     { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
@@ -465,8 +468,11 @@ export default function AdminDashboard({
                 const linkedSubs = linkedMain
                   ? subOrders.filter((s) => s.mainOrderId === linkedMain.id)
                   : [];
-                const isConfirmed =
-                  r.status === 'Confirmed & Sent to Sellers' || r.status === 'Confirmed / Reserved';
+                const isTransferred =
+                  r.status === 'Transferred to Seller(s)' ||
+                  r.status === 'Confirmed & Sent to Sellers' ||
+                  r.status === 'Confirmed / Reserved';
+                const isApproved = r.status === 'Approved (Ready to Transfer)';
 
                 return (
                   <div key={r.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
@@ -476,7 +482,7 @@ export default function AdminDashboard({
                           <span className="font-bold text-sm text-[#1B4332]">{r.id} · {r.title}</span>
                           <span
                             className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                              isConfirmed
+                              isTransferred || isApproved
                                 ? 'bg-[#E8F3EC] text-[#1B4332]'
                                 : 'bg-[#FEF3C7] text-[#92400E]'
                             }`}
@@ -485,22 +491,38 @@ export default function AdminDashboard({
                           </span>
                         </div>
                         <div className="text-slate-600">
-                          Buyer: <strong>{r.buyerName}</strong> · Requested: <strong>{r.quantity} {r.unit}s</strong> · Target: <strong>{formatINR(r.targetPrice)}/{r.unit}</strong>
+                          Buyer: <strong>{r.buyerName}</strong> {r.buyerPhone ? `(${r.buyerPhone})` : ''} · Qty: <strong>{r.quantity} {r.unit}s</strong> · Target: <strong>{formatINR(r.targetPrice)}/{r.unit}</strong>
                         </div>
                         <div className="text-slate-600">
-                          Shared Delivery: <strong>{r.deliveryLocation}</strong> · Deadline: <strong>{r.deadline}</strong>
+                          Delivery: <strong>{r.deliveryLocation}</strong> · Deadline: <strong>{r.deadline}</strong>
                         </div>
+                        {r.paymentMethod && (
+                          <div className="text-slate-600">
+                            Payment: <strong>{r.paymentMethod}</strong> · Status: <span className="text-amber-700 font-bold">{r.paymentStatus || 'Unpaid'}</span>
+                          </div>
+                        )}
                       </div>
 
-                      {!isConfirmed && onAdminConfirmRfq && (
-                        <button
-                          onClick={() => onAdminConfirmRfq(r)}
-                          className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          Confirm &amp; Send to {rfqOffers.length || matches.length} Seller(s)
-                        </button>
-                      )}
+                      <div className="flex flex-wrap gap-2">
+                        {!isApproved && !isTransferred && onAdminApproveRfq && (
+                          <button
+                            onClick={() => onAdminApproveRfq(r)}
+                            className="bg-[#D97706] hover:bg-[#B45309] text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            Confirm &amp; Approve Order
+                          </button>
+                        )}
+                        {isApproved && onAdminConfirmRfq && (
+                          <button
+                            onClick={() => onAdminConfirmRfq(r)}
+                            className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            Transfer Order to {rfqOffers.length || matches.length} Seller(s)
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {linkedSubs.length > 0 ? (

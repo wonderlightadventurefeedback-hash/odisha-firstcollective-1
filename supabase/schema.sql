@@ -77,6 +77,9 @@ create table if not exists rfqs (
 
 alter table rfqs add column if not exists "productId" text;
 alter table rfqs add column if not exists "parentProductId" text;
+alter table rfqs add column if not exists "buyerPhone" text;
+alter table rfqs add column if not exists "paymentMethod" text;
+alter table rfqs add column if not exists "paymentStatus" text;
 
 create table if not exists offers (
   id text primary key,

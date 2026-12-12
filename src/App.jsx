@@ -429,7 +429,7 @@ export default function App() {
     showToast(`Sub-order ${subOrderId} updated to ${status}`);
   };
 
-  const handlePlaceBulkOrder = (rfq) => {
+  const handlePlaceBulkOrder = (rfq, details = {}) => {
     const matches = matchSuppliersForRfq(rfq, products, sellers);
     let remaining = Number(rfq.quantity || 0);
     const autoOffers = [];
@@ -464,18 +464,42 @@ export default function App() {
       upsertRows('offers', autoOffers);
     }
 
+    const buyerName = details.buyerName || rfq.buyerName;
     setRfqs((prev) =>
       prev.map((r) => {
         if (r.id === rfq.id) {
-          const updated = { ...r, status: 'Order Placed (Pending Admin)' };
+          const updated = {
+            ...r,
+            buyerName,
+            buyerPhone: details.buyerPhone || r.buyerPhone || '',
+            deliveryLocation: details.deliveryLocation || r.deliveryLocation,
+            paymentMethod: details.paymentMethod || 'Pay on Approval',
+            paymentStatus: details.paymentStatus || 'Unpaid (Submit Only)',
+            status: 'Pending Admin Approval',
+          };
           upsertRow('rfqs', updated);
           return updated;
         }
         return r;
       })
     );
-    addAudit(rfq.buyerName, `Placed Bulk Order for ${rfq.id} — awaiting Admin confirmation`);
-    showToast(`Bulk Order placed for ${rfq.id}! Admin can now confirm & send to sellers in /admin.`);
+    addAudit(buyerName, `Submitted Bulk Order ${rfq.id} (${details.paymentMethod || 'Unpaid'}) — awaiting Admin approval`);
+    showToast(`Bulk Order ${rfq.id} submitted! Awaiting Admin confirmation.`);
+  };
+
+  const handleAdminApproveRfq = (rfq) => {
+    setRfqs((prev) =>
+      prev.map((r) => {
+        if (r.id === rfq.id) {
+          const updated = { ...r, status: 'Approved (Ready to Transfer)' };
+          upsertRow('rfqs', updated);
+          return updated;
+        }
+        return r;
+      })
+    );
+    addAudit('Super Admin', `Approved Bulk Order ${rfq.id} for ${rfq.buyerName}`);
+    showToast(`${rfq.id} approved! Buyer sees order placed. Click Transfer to Seller(s) next.`);
   };
 
   const handleAdminConfirmRfq = (rfq) => {
@@ -545,7 +569,7 @@ export default function App() {
     setRfqs((prev) =>
       prev.map((r) => {
         if (r.id === rfq.id) {
-          const updated = { ...r, status: 'Confirmed & Sent to Sellers' };
+          const updated = { ...r, status: 'Transferred to Seller(s)' };
           upsertRow('rfqs', updated);
           return updated;
         }
@@ -555,7 +579,7 @@ export default function App() {
     setAuditLogs((prev) => [...res.auditEntries, ...prev]);
     upsertRows('audit_logs', res.auditEntries);
     showToast(
-      `Confirmed ${rfq.id}! Sent separate sub-orders to ${subsWithDelivery.length} seller(s) for ${rfq.deliveryLocation}.`
+      `Transferred ${rfq.id} to ${subsWithDelivery.length} seller(s) for ${rfq.deliveryLocation}!`
     );
   };
 
@@ -871,6 +895,7 @@ export default function App() {
           onDeleteProduct={handleDeleteProduct}
           onUpdateOrderStatus={handleUpdateOrderStatus}
           onDeleteOrder={handleDeleteOrder}
+          onAdminApproveRfq={handleAdminApproveRfq}
           onAdminConfirmRfq={handleAdminConfirmRfq}
           onNavigateHome={() => navigateRoute('/')}
           onExportData={handleExportData}
@@ -1070,6 +1095,8 @@ export default function App() {
             categories={categories}
             mainOrders={mainOrders}
             subOrders={subOrders}
+            currentUser={currentUser}
+            currentProfile={currentProfile}
             onCreateRfq={handleCreateRfq}
             onToggleOfferSelection={handleToggleOfferSelection}
             onExecuteReservation={handleExecuteReservation}

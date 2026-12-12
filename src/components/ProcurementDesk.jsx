@@ -26,6 +26,8 @@ export default function ProcurementDesk({
   categories,
   mainOrders,
   subOrders,
+  currentUser,
+  currentProfile,
   onCreateRfq,
   onToggleOfferSelection,
   onExecuteReservation,
@@ -35,6 +37,11 @@ export default function ProcurementDesk({
 }) {
   const [selectedRfqId, setSelectedRfqId] = useState(rfqs[0]?.id || '');
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [checkoutRfq, setCheckoutRfq] = useState(null);
+  const [orderBuyerName, setOrderBuyerName] = useState('');
+  const [orderBuyerPhone, setOrderBuyerPhone] = useState('');
+  const [orderDelivery, setOrderDelivery] = useState('');
+  const [orderPaymentMethod, setOrderPaymentMethod] = useState('Bank Transfer / NEFT (After Approval)');
 
   // New RFQ Form — selects from existing marketplace products
   const [selectedProdId, setSelectedProdId] = useState(products[0]?.id || '');
@@ -367,19 +374,36 @@ export default function ProcurementDesk({
                       {matchedSuppliers.length} Eligible Producer(s) Matched · Est. Rate {formatINR(displayAvgRate)}/{activeRfq.unit}
                     </div>
                     <div className="text-[#5C6B63] mt-0.5">
-                      Interested in this budget &amp; product? Place your Bulk Order now for Admin confirmation &amp; seller dispatch.
+                      {activeRfq.status === 'Approved (Ready to Transfer)' || activeRfq.status === 'Transferred to Seller(s)' || activeRfq.status === 'Confirmed & Sent to Sellers'
+                        ? 'Your order has been approved and placed! Admin is coordinating seller dispatch.'
+                        : activeRfq.status === 'Pending Admin Approval'
+                        ? `Submitted (${activeRfq.paymentMethod || 'Pay on Approval'}) — awaiting Admin confirmation.`
+                        : 'Interested in this budget & product? Enter delivery & payment method to submit (no payment needed now).'}
                     </div>
                   </div>
                   {onPlaceBulkOrder && (
                     <button
-                      disabled={matchedSuppliers.length === 0 || activeRfq.status === 'Order Placed (Pending Admin)' || activeRfq.status === 'Confirmed & Sent to Sellers'}
-                      onClick={() => onPlaceBulkOrder(activeRfq)}
-                      className="bg-[#D97706] hover:bg-[#B45309] disabled:bg-slate-300 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer shrink-0 btn-hover"
+                      disabled={
+                        matchedSuppliers.length === 0 ||
+                        activeRfq.status === 'Pending Admin Approval' ||
+                        activeRfq.status === 'Approved (Ready to Transfer)' ||
+                        activeRfq.status === 'Transferred to Seller(s)' ||
+                        activeRfq.status === 'Confirmed & Sent to Sellers'
+                      }
+                      onClick={() => {
+                        setCheckoutRfq(activeRfq);
+                        setOrderBuyerName(currentProfile?.fullName || currentUser?.email?.split('@')[0] || activeRfq.buyerName || '');
+                        setOrderBuyerPhone(currentProfile?.phone || activeRfq.buyerPhone || '');
+                        setOrderDelivery(currentProfile?.deliveryAddress || activeRfq.deliveryLocation || '');
+                      }}
+                      className="bg-[#D97706] hover:bg-[#B45309] disabled:bg-[#1B4332] disabled:opacity-90 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer shrink-0 btn-hover"
                     >
-                      {activeRfq.status === 'Order Placed (Pending Admin)'
-                        ? 'Order Placed · Pending Admin ✓'
-                        : activeRfq.status === 'Confirmed & Sent to Sellers'
-                        ? 'Confirmed & Sent to Sellers ✓'
+                      {activeRfq.status === 'Pending Admin Approval'
+                        ? 'Submitted · Awaiting Admin Approval'
+                        : activeRfq.status === 'Approved (Ready to Transfer)'
+                        ? 'Your Order is Placed & Approved ✓'
+                        : activeRfq.status === 'Transferred to Seller(s)' || activeRfq.status === 'Confirmed & Sent to Sellers'
+                        ? 'Your Order is Placed & Sent to Sellers ✓'
                         : `Place Bulk Order (${formatINR(displayAvgRate * activeRfq.quantity)})`}
                     </button>
                   )}
@@ -604,6 +628,122 @@ export default function ProcurementDesk({
                 ))}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Buyer Bulk Order Details & Payment Method Modal (No Pay Now — Submit Only) */}
+      {checkoutRfq && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#FAF9F5] border border-[#DCD6C8] rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl my-auto animate-fade-up">
+            <div className="bg-[#1B4332] text-white px-6 py-4 flex items-center justify-between">
+              <div>
+                <h3 className="font-serif-display text-lg font-bold">
+                  Confirm Bulk Order Details
+                </h3>
+                <p className="text-[11px] text-[#D1FAE5]">
+                  Review summary &amp; payment method — no online payment required now
+                </p>
+              </div>
+              <button
+                onClick={() => setCheckoutRfq(null)}
+                className="text-white/80 hover:text-white text-lg font-bold cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                onPlaceBulkOrder(checkoutRfq, {
+                  buyerName: orderBuyerName,
+                  buyerPhone: orderBuyerPhone,
+                  deliveryLocation: orderDelivery,
+                  paymentMethod: orderPaymentMethod,
+                  paymentStatus: 'Unpaid (Submit Only)',
+                });
+                setCheckoutRfq(null);
+              }}
+              className="p-6 space-y-3.5 text-xs"
+            >
+              <div className="bg-white border border-[#E5E0D5] rounded-xl p-3.5 space-y-1">
+                <div className="font-bold text-[#1B4332]">{checkoutRfq.title}</div>
+                <div className="text-[#5C6B63]">
+                  Qty: <strong>{checkoutRfq.quantity} {checkoutRfq.unit}s</strong> · Est. Total:{' '}
+                  <strong className="text-[#1B4332]">
+                    {formatINR(displayAvgRate * checkoutRfq.quantity)}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-[#43524B]">Buyer / Business Name</label>
+                  <input
+                    required
+                    value={orderBuyerName}
+                    onChange={(e) => setOrderBuyerName(e.target.value)}
+                    placeholder="Full name"
+                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-[#43524B]">Phone Number</label>
+                  <input
+                    type="tel"
+                    required
+                    value={orderBuyerPhone}
+                    onChange={(e) => setOrderBuyerPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-semibold text-[#43524B]">Delivery Address</label>
+                <textarea
+                  required
+                  rows={2}
+                  value={orderDelivery}
+                  onChange={(e) => setOrderDelivery(e.target.value)}
+                  placeholder="Full delivery address, district, state & PIN"
+                  className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-[#43524B]">Preferred Payment Method (Pay Later / On Approval)</label>
+                <select
+                  value={orderPaymentMethod}
+                  onChange={(e) => setOrderPaymentMethod(e.target.value)}
+                  className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                >
+                  <option>Bank Transfer / NEFT (After Approval)</option>
+                  <option>UPI / QR on Delivery</option>
+                  <option>Cash on Delivery / Trade Credit</option>
+                </select>
+                <div className="text-[11px] text-[#B45309] font-semibold mt-1">
+                  Payment Status: Unpaid — Submit order for Admin approval first.
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCheckoutRfq(null)}
+                  className="px-4 py-2.5 border border-[#D8D3C8] bg-white rounded-xl font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-[#1B4332] hover:bg-[#143326] text-white font-bold py-2.5 rounded-xl cursor-pointer"
+                >
+                  Submit Bulk Order (No Pay Now)
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
