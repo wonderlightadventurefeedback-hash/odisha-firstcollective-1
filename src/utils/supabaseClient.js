@@ -116,6 +116,7 @@ export async function signUpWithEmail({
   email,
   password,
   fullName,
+  phone = '',
   role = 'buyer',
   shopName = '',
   village = '',
@@ -127,7 +128,7 @@ export async function signUpWithEmail({
     email,
     password,
     options: {
-      data: { full_name: fullName, role, shop_name: shopName },
+      data: { full_name: fullName, phone, role, shop_name: shopName },
     },
   });
 
@@ -136,6 +137,7 @@ export async function signUpWithEmail({
       id: res.data.user.id,
       email,
       fullName: fullName || email.split('@')[0],
+      phone,
       role,
       shopName,
       village,
@@ -184,6 +186,7 @@ export async function fetchOrCreateProfile(user, fallbackRole = 'buyer') {
       id: user.id,
       email: user.email || '',
       fullName: meta.full_name || meta.name || user.email?.split('@')[0] || 'User',
+      phone: meta.phone || '',
       role: resolvedRole,
       shopName: meta.shop_name || '',
       village: '',

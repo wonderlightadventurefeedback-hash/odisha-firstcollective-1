@@ -227,12 +227,14 @@ export default function App() {
     setCart((prev) => prev.filter((i) => i.productId !== productId));
   };
 
-  const handleCheckout = ({ buyerName, paymentMethod, sellerGroups }) => {
+  const handleCheckout = ({ buyerName, buyerPhone, address, paymentMethod, sellerGroups }) => {
     const newOrders = sellerGroups.map((group) => {
       const hasWholesale = group.items.some((i) => i.summary.isWholesale);
       return {
         id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
         buyerName,
+        buyerPhone: buyerPhone || '',
+        deliveryAddress: address || '',
         buyerType: hasWholesale ? 'B2B Wholesale' : 'B2C Retail',
         createdAt: new Date().toISOString().slice(0, 10),
         sellerId: group.seller?.id || 'SEL-DIRECT',
@@ -486,6 +488,21 @@ export default function App() {
     showToast('Producer approved & live!');
   };
 
+  const handleCancelSellerApproval = (sellerId) => {
+    setSellers((prev) =>
+      prev.map((s) => {
+        if (s.id === sellerId) {
+          const updated = { ...s, status: 'pending' };
+          upsertRow('sellers', updated);
+          return updated;
+        }
+        return s;
+      })
+    );
+    addAudit('Super Admin', `Cancelled approval for producer ${sellerId}`);
+    showToast('Seller approval cancelled (moved to Pending).');
+  };
+
   const handleRejectSeller = (sellerId) => {
     setSellers((prev) => prev.filter((s) => s.id !== sellerId));
     deleteRow('sellers', sellerId);
@@ -498,6 +515,22 @@ export default function App() {
     upsertRow('categories', cat);
     addAudit('Super Admin', `Added category ${cat.name}`);
     showToast(`Category "${cat.name}" added!`);
+  };
+
+  const handleUpdateCategory = (updatedCat) => {
+    setCategories((prev) =>
+      prev.map((c) => (c.id === updatedCat.id ? updatedCat : c))
+    );
+    upsertRow('categories', updatedCat);
+    addAudit('Super Admin', `Updated category ${updatedCat.name}`);
+    showToast(`Category "${updatedCat.name}" updated!`);
+  };
+
+  const handleDeleteCategory = (catId) => {
+    setCategories((prev) => prev.filter((c) => c.id !== catId));
+    deleteRow('categories', catId);
+    addAudit('Super Admin', `Deleted category ${catId}`);
+    showToast('Category deleted.');
   };
 
   const handleAuthSuccess = async (user, role, explicitProfile) => {
@@ -570,8 +603,11 @@ export default function App() {
           auditLogs={auditLogs}
           dbStatus={dbStatus}
           onApproveSeller={handleApproveSeller}
+          onCancelSellerApproval={handleCancelSellerApproval}
           onRejectSeller={handleRejectSeller}
           onAddCategory={handleAddCategory}
+          onUpdateCategory={handleUpdateCategory}
+          onDeleteCategory={handleDeleteCategory}
           onAddProduct={handleAddProduct}
           onUpdateProduct={handleUpdateProduct}
           onDeleteProduct={handleDeleteProduct}
@@ -814,6 +850,8 @@ export default function App() {
         cart={cart}
         products={products}
         sellers={sellers}
+        currentProfile={currentProfile}
+        currentUser={currentUser}
         onUpdateQty={handleUpdateCartQty}
         onRemoveItem={handleRemoveCartItem}
         onCheckout={handleCheckout}

@@ -134,6 +134,9 @@ create table if not exists orders (
   status text
 );
 
+alter table orders add column if not exists "buyerPhone" text;
+alter table orders add column if not exists "deliveryAddress" text;
+
 create table if not exists enquiries (
   id text primary key,
   "productId" text,
@@ -175,6 +178,8 @@ create table if not exists profiles (
   state text,
   "createdAt" text
 );
+
+alter table profiles add column if not exists phone text;
 
 -- Enable RLS with open hackathon demo policies (tighten with auth.uid() for production)
 alter table categories enable row level security;

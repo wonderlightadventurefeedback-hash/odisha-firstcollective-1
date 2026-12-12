@@ -50,6 +50,7 @@ export function AuthModal({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [shopName, setShopName] = useState('');
   const [village, setVillage] = useState('');
   const [district, setDistrict] = useState('');
@@ -82,6 +83,7 @@ export function AuthModal({
         email,
         password,
         fullName,
+        phone,
         role,
         shopName,
         village,
@@ -221,15 +223,28 @@ export function AuthModal({
 
           <form onSubmit={handleSubmit} className="space-y-3 text-xs">
             {mode === 'signup' && (
-              <div>
-                <label className="font-semibold text-[#43524B]">Full Name</label>
-                <input
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Enter your name"
-                  className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
-                />
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="font-semibold text-[#43524B]">Full Name</label>
+                  <input
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Your full name"
+                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-[#43524B]">Phone Number</label>
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
+                  />
+                </div>
               </div>
             )}
 

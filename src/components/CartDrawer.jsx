@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Trash2, ShoppingBag, Store, CheckCircle2, CreditCard } from 'lucide-react';
 import ProductVisual from './ProductVisual';
 import { formatINR, getPricingSummary } from '../utils/pricing';
@@ -9,14 +9,25 @@ export default function CartDrawer({
   cart,
   products,
   sellers,
+  currentProfile,
+  currentUser,
   onUpdateQty,
   onRemoveItem,
   onCheckout,
 }) {
-  const [buyerName, setBuyerName] = useState('Ananya Das');
-  const [address, setAddress] = useState('42 Link Road, Cuttack, Odisha 753012');
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerPhone, setBuyerPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [cityStatePin, setCityStatePin] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Mock UPI (Instant)');
   const [step, setStep] = useState('cart'); // 'cart' | 'checkout'
+
+  useEffect(() => {
+    if (isOpen) {
+      setBuyerName((prev) => prev || currentProfile?.fullName || currentUser?.email?.split('@')[0] || '');
+      setBuyerPhone((prev) => prev || currentProfile?.phone || '');
+    }
+  }, [isOpen, currentProfile, currentUser]);
 
   if (!isOpen) return null;
 
@@ -51,7 +62,8 @@ export default function CartDrawer({
 
   const handlePlaceOrder = (e) => {
     e.preventDefault();
-    onCheckout({ buyerName, address, paymentMethod, sellerGroups });
+    const fullDelivery = cityStatePin ? `${address}, ${cityStatePin}` : address;
+    onCheckout({ buyerName, buyerPhone, address: fullDelivery, paymentMethod, sellerGroups });
     setStep('cart');
     onClose();
   };
@@ -168,16 +180,39 @@ export default function CartDrawer({
                     required
                     value={buyerName}
                     onChange={(e) => setBuyerName(e.target.value)}
+                    placeholder="Enter full name"
                     className="w-full mt-1 px-3 py-2 text-xs border border-[#D8D3C8] rounded-lg outline-none focus:border-[#1B4332]"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-[#5C6B63]">Shipping Address</label>
+                  <label className="text-[11px] font-semibold text-[#5C6B63]">Phone Number</label>
+                  <input
+                    type="tel"
+                    required
+                    value={buyerPhone}
+                    onChange={(e) => setBuyerPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full mt-1 px-3 py-2 text-xs border border-[#D8D3C8] rounded-lg outline-none focus:border-[#1B4332]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B63]">Delivery Street / House Address</label>
                   <textarea
                     required
                     rows={2}
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
+                    placeholder="House no., street, landmark..."
+                    className="w-full mt-1 px-3 py-2 text-xs border border-[#D8D3C8] rounded-lg outline-none focus:border-[#1B4332]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#5C6B63]">City, State & Pincode</label>
+                  <input
+                    required
+                    value={cityStatePin}
+                    onChange={(e) => setCityStatePin(e.target.value)}
+                    placeholder="e.g., Cuttack, Odisha - 753012"
                     className="w-full mt-1 px-3 py-2 text-xs border border-[#D8D3C8] rounded-lg outline-none focus:border-[#1B4332]"
                   />
                 </div>
