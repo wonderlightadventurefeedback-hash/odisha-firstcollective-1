@@ -20,6 +20,7 @@ import {
   Layers,
   Send,
   Eye,
+  ArrowUpRight,
 } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 import { RevenueChart, RegionDonutChart, MiniCalendar } from './DashboardWidgets';
@@ -237,6 +238,8 @@ export default function AdminDashboard({
                     label: 'Total Orders (Retail + Bulk)',
                     value: totalOrdersAll,
                     sub: `${orders.length} retail · ${mainOrders.length} bulk main`,
+                    tint: 'from-[#D1FAE5]/70 to-white/60',
+                    iconBg: 'bg-[#1B4332] text-[#A7F3D0]',
                   },
                   {
                     icon: Users,
@@ -244,6 +247,8 @@ export default function AdminDashboard({
                     label: 'Verified Sellers',
                     value: approvedSellers.length,
                     sub: 'Rural SHGs & artisans',
+                    tint: 'from-[#E0F2FE]/70 to-white/60',
+                    iconBg: 'bg-[#0F766E] text-white',
                   },
                   {
                     icon: IndianRupee,
@@ -251,6 +256,8 @@ export default function AdminDashboard({
                     label: 'Total GMV',
                     value: formatINR(gmv),
                     sub: `Avg order: ${formatINR(Math.round(gmv / Math.max(totalOrdersAll, 1)))}`,
+                    tint: 'from-[#FEF3C7]/70 to-white/60',
+                    iconBg: 'bg-[#D97706] text-white',
                   },
                   {
                     icon: MessageSquare,
@@ -258,25 +265,28 @@ export default function AdminDashboard({
                     label: 'Pending Queue',
                     value: pendingSellers.length + enquiries.length + pendingRfqsCount,
                     sub: `${pendingSellers.length} seller · ${pendingRfqsCount} bulk rfq`,
+                    tint: 'from-[#FCE7F3]/70 to-white/60',
+                    iconBg: 'bg-[#1E293B] text-white',
                   },
                 ].map((card) => {
                   const Icon = card.icon;
                   return (
                     <div
                       key={card.label}
-                      className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs card-hover"
+                      className={`glass-card rounded-2xl p-4 bg-gradient-to-br ${card.tint}`}
                     >
                       <div className="flex items-center justify-between mb-3">
-                        <span className="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                        <span className={`w-9 h-9 rounded-xl ${card.iconBg} flex items-center justify-center shadow-xs`}>
                           <Icon className="w-4 h-4" />
                         </span>
-                        <span className="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-white/90 text-[#1B4332] px-2 py-0.5 rounded-full border border-[#D1FAE5]">
+                          <ArrowUpRight className="w-3 h-3 text-emerald-600" />
                           {card.pill}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-500 font-medium">{card.label}</div>
-                      <div className="text-xl font-extrabold text-slate-900 mt-0.5">{card.value}</div>
-                      <div className="text-[10px] text-slate-400 mt-1">{card.sub}</div>
+                      <div className="text-[11px] text-[#5C6B63] font-semibold">{card.label}</div>
+                      <div className="text-xl font-extrabold text-[#1A2421] mt-0.5">{card.value}</div>
+                      <div className="text-[10px] text-[#64748B] mt-1">{card.sub}</div>
                     </div>
                   );
                 })}

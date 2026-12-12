@@ -30,7 +30,7 @@ export function RevenueChart({ totalEarnings }) {
   const areaD = `${pathD} L ${width} ${height} L 0 ${height} Z`;
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs card-hover">
+    <div className="glass-card rounded-2xl p-5">
       <div className="flex items-center justify-between mb-3">
         <div>
           <h3 className="text-sm font-bold text-slate-900">Revenue Overview</h3>
@@ -96,7 +96,7 @@ export function RegionDonutChart({ title = 'Top Regions' }) {
         ];
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs card-hover">
+    <div className="glass-card rounded-2xl p-5">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-bold text-slate-900">{title}</h3>
         <div className="flex bg-slate-100 p-0.5 rounded-lg text-[11px] font-semibold">
