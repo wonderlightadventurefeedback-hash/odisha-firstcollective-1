@@ -200,6 +200,28 @@
     0 2px 8px -2px rgba(30, 64, 175, 0.05);
 }
 
+@keyframes botFloatWave {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-5px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-4px) rotate(4deg);
+  }
+}
+
+.animate-bot-wave {
+  animation: botFloatWave 3.6s ease-in-out infinite;
+}
+.animate-bot-wave:active {
+  animation-play-state: paused;
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

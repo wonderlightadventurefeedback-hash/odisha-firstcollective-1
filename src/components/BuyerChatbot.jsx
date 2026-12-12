@@ -514,7 +514,7 @@ ${JSON.stringify(ctx)}`;
 
   return (
     <>
-      {/* Floating Draggable Circular Logo Launcher */}
+      {/* Floating Draggable Animated Bot Launcher */}
       {!isOpen && (
         <button
           onPointerDown={handlePointerDown}
@@ -527,13 +527,14 @@ ${JSON.stringify(ctx)}`;
               ? { left: `${pos.x}px`, top: `${pos.y}px`, right: 'auto', bottom: 'auto' }
               : undefined
           }
-          className="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-white p-1 shadow-[0_12px_30px_-6px_rgba(27,67,50,0.55)] border-2 border-[#1B4332] hover:border-[#D97706] flex items-center justify-center cursor-grab active:cursor-grabbing touch-none select-none transition-colors"
+          className="fixed bottom-5 right-5 z-40 w-16 h-16 rounded-full bg-white p-0.5 shadow-[0_14px_34px_-6px_rgba(217,119,6,0.55)] border-2 border-[#D97706] hover:border-[#1B4332] flex items-center justify-center cursor-grab active:cursor-grabbing touch-none select-none transition-colors animate-bot-wave"
         >
+          <span className="absolute inset-0 rounded-full bg-[#D97706]/30 animate-ping pointer-events-none" />
           <img
-            src="/logo.jpg"
-            alt="GRAMSETU AI"
+            src="/bot-avatar.jpg"
+            alt="GRAMSETU AI Bot"
             draggable={false}
-            className="w-full h-full rounded-full object-cover pointer-events-none"
+            className="relative w-full h-full rounded-full object-cover object-top pointer-events-none"
           />
           <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#16A34A] border-2 border-white pointer-events-none" />
         </button>
@@ -547,9 +548,9 @@ ${JSON.stringify(ctx)}`;
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <img
-                  src="/logo.jpg"
-                  alt="GRAMSETU"
-                  className="w-8 h-8 rounded-full object-cover bg-white border border-[#A7F3D0]"
+                  src="/bot-avatar.jpg"
+                  alt="GRAMSETU AI Bot"
+                  className="w-9 h-9 rounded-full object-cover object-top bg-white border-2 border-[#FBBF24] animate-bot-wave"
                 />
                 <div>
                   <div className="text-xs font-extrabold leading-tight">GRAMSETU AI Assistant</div>
