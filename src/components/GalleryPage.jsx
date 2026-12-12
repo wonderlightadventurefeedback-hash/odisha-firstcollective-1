@@ -51,10 +51,21 @@ export default function GalleryPage({
       ? sellerTiles
       : [...sellerTiles, ...productTiles];
 
-  // Split into 3 staggered rows like the reference gallery UI
-  const row1 = combined.filter((_, i) => i % 3 === 0);
-  const row2 = combined.filter((_, i) => i % 3 === 1);
-  const row3 = combined.filter((_, i) => i % 3 === 2);
+  // Split into 3 alternating moving rows (1: Left->Right, 2: Right->Left, 3: Left->Right)
+  const base1 = combined.filter((_, i) => i % 3 === 0);
+  const base2 = combined.filter((_, i) => i % 3 === 1);
+  const base3 = combined.filter((_, i) => i % 3 === 2);
+
+  const makeLoop = (arr) => {
+    const source = arr.length > 0 ? arr : combined;
+    // Repeat enough times so seamless 50% loop is always wider than viewport
+    const repeated = source.length < 6 ? [...source, ...source, ...source] : source;
+    return [...repeated, ...repeated];
+  };
+
+  const row1 = makeLoop(base1);
+  const row2 = makeLoop(base2);
+  const row3 = makeLoop(base3);
 
   const renderTile = (tile) => (
     <div
@@ -141,18 +152,18 @@ export default function GalleryPage({
             No seller or product photos in the database yet. Add products in <code>/seller</code> or <code>/admin</code> to populate the gallery.
           </div>
         ) : (
-          <div className="space-y-5 px-4">
-            <div className="flex gap-4 overflow-x-auto pb-1 -ml-6 sm:-ml-10">
-              {row1.map(renderTile)}
+          <div className="space-y-5 overflow-hidden">
+            <div className="animate-marquee-ltr gap-4">
+              {row1.map((tile, idx) => renderTile({ ...tile, id: `${tile.id}-r1-${idx}` }))}
             </div>
             {row2.length > 0 && (
-              <div className="flex gap-4 overflow-x-auto pb-1 ml-4 sm:ml-10">
-                {row2.map(renderTile)}
+              <div className="animate-marquee-rtl gap-4">
+                {row2.map((tile, idx) => renderTile({ ...tile, id: `${tile.id}-r2-${idx}` }))}
               </div>
             )}
             {row3.length > 0 && (
-              <div className="flex gap-4 overflow-x-auto pb-1 -ml-3 sm:-ml-4">
-                {row3.map(renderTile)}
+              <div className="animate-marquee-ltr gap-4">
+                {row3.map((tile, idx) => renderTile({ ...tile, id: `${tile.id}-r3-${idx}` }))}
               </div>
             )}
           </div>

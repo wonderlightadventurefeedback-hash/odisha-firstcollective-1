@@ -101,24 +101,11 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return;
-    const shouldPromptOnboarding = (user, prof) => {
-      if (!user || !prof || prof.role === 'admin') return false;
-      try {
-        if (localStorage.getItem(`gs_onboarded_${user.id}`) === '1') return false;
-      } catch {
-        // ignore
-      }
-      return !prof.phone || (prof.role === 'seller' && !prof.shopName);
-    };
-
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user) {
         setCurrentUser(session.user);
         const prof = await fetchOrCreateProfile(session.user);
         setCurrentProfile(prof);
-        if (shouldPromptOnboarding(session.user, prof)) {
-          setShowCompleteProfile(true);
-        }
       }
     });
 
@@ -128,13 +115,9 @@ export default function App() {
           setCurrentUser(session.user);
           const prof = await fetchOrCreateProfile(session.user);
           setCurrentProfile(prof);
-          if (shouldPromptOnboarding(session.user, prof)) {
-            setShowCompleteProfile(true);
-          }
         } else {
           setCurrentUser(null);
           setCurrentProfile(null);
-          setShowCompleteProfile(false);
         }
       }
     );
@@ -598,9 +581,6 @@ export default function App() {
         return [newSeller, ...prev];
       });
       setActiveSellerId(user.id);
-    }
-    if (prof && prof.role !== 'admin' && (!prof.phone || (prof.role === 'seller' && !prof.shopName))) {
-      setShowCompleteProfile(true);
     }
     showToast(
       prof?.role === 'seller'

@@ -57,6 +57,7 @@ export function AuthModal({
 }) {
   const [role, setRole] = useState(initialRole);
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
+  const [signupStep, setSignupStep] = useState(1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -175,7 +176,10 @@ export function AuthModal({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setRole(item.id)}
+                  onClick={() => {
+                    setRole(item.id);
+                    setSignupStep(1);
+                  }}
                   className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     active
                       ? 'bg-[#1B4332] text-white shadow-xs'
@@ -193,7 +197,10 @@ export function AuthModal({
           <div className="flex border-b border-[#E5E0D5] text-xs font-bold">
             <button
               type="button"
-              onClick={() => setMode('login')}
+              onClick={() => {
+                setMode('login');
+                setSignupStep(1);
+              }}
               className={`flex-1 pb-2 border-b-2 cursor-pointer ${
                 mode === 'login'
                   ? 'border-[#D97706] text-[#1B4332]'
@@ -204,7 +211,10 @@ export function AuthModal({
             </button>
             <button
               type="button"
-              onClick={() => setMode('signup')}
+              onClick={() => {
+                setMode('signup');
+                setSignupStep(1);
+              }}
               className={`flex-1 pb-2 border-b-2 cursor-pointer ${
                 mode === 'signup'
                   ? 'border-[#D97706] text-[#1B4332]'
@@ -243,9 +253,40 @@ export function AuthModal({
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+          <form
+            onSubmit={(e) => {
+              const maxSteps = role === 'seller' ? 3 : 2;
+              if (mode === 'signup' && signupStep < maxSteps) {
+                e.preventDefault();
+                setSignupStep((s) => s + 1);
+                return;
+              }
+              handleSubmit(e);
+            }}
+            className="space-y-3 text-xs"
+          >
             {mode === 'signup' && (
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="flex items-center justify-between text-[11px] font-bold text-[#1B4332] bg-[#E8F3EC] px-3 py-1.5 rounded-xl">
+                <span>
+                  Step {signupStep} of {role === 'seller' ? 3 : 2}
+                </span>
+                <span>
+                  {role === 'buyer'
+                    ? signupStep === 1
+                      ? 'Personal Details'
+                      : 'Account Credentials'
+                    : signupStep === 1
+                    ? 'Business / Seller Type'
+                    : signupStep === 2
+                    ? 'Categories & Location'
+                    : 'Contact & Credentials'}
+                </span>
+              </div>
+            )}
+
+            {/* BUYER SIGNUP: Step 1 -> Name & Phone */}
+            {mode === 'signup' && role === 'buyer' && signupStep === 1 && (
+              <div className="space-y-3">
                 <div>
                   <label className="font-semibold text-[#43524B]">Full Name</label>
                   <input
@@ -257,7 +298,7 @@ export function AuthModal({
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-[#43524B]">Phone Number</label>
+                  <label className="font-semibold text-[#43524B]">Mobile Number</label>
                   <input
                     type="tel"
                     required
@@ -270,33 +311,37 @@ export function AuthModal({
               </div>
             )}
 
-            {mode === 'signup' && role === 'seller' && (
-              <div className="space-y-2.5 p-3.5 rounded-xl bg-[#E8F3EC]/60 border border-[#CBE2D3]">
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="font-semibold text-[#1B4332]">Seller Type</label>
-                    <select
-                      value={entityType}
-                      onChange={(e) => setEntityType(e.target.value)}
-                      className="w-full mt-1 px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none"
-                    >
-                      {ENTITY_TYPES.map((et) => (
-                        <option key={et} value={et}>{et}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="font-semibold text-[#1B4332]">Shop / Group Name</label>
-                    <input
-                      required
-                      value={shopName}
-                      onChange={(e) => setShopName(e.target.value)}
-                      placeholder="e.g., Bargarh Handloom"
-                      className="w-full mt-1 px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none"
-                    />
-                  </div>
+            {/* SELLER SIGNUP: Step 1 -> Entity Type & Shop Name */}
+            {mode === 'signup' && role === 'seller' && signupStep === 1 && (
+              <div className="space-y-3 p-3.5 rounded-xl bg-[#E8F3EC]/60 border border-[#CBE2D3]">
+                <div>
+                  <label className="font-semibold text-[#1B4332]">Seller / Business Type</label>
+                  <select
+                    value={entityType}
+                    onChange={(e) => setEntityType(e.target.value)}
+                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none"
+                  >
+                    {ENTITY_TYPES.map((et) => (
+                      <option key={et} value={et}>{et}</option>
+                    ))}
+                  </select>
                 </div>
+                <div>
+                  <label className="font-semibold text-[#1B4332]">Shop / SHG / Farm Name</label>
+                  <input
+                    required
+                    value={shopName}
+                    onChange={(e) => setShopName(e.target.value)}
+                    placeholder="e.g., Bargarh Handloom Co-op"
+                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none"
+                  />
+                </div>
+              </div>
+            )}
 
+            {/* SELLER SIGNUP: Step 2 -> Multi-Categories & Location */}
+            {mode === 'signup' && role === 'seller' && signupStep === 2 && (
+              <div className="space-y-3 p-3.5 rounded-xl bg-[#E8F3EC]/60 border border-[#CBE2D3]">
                 {categories.length > 0 && (
                   <div>
                     <label className="font-semibold text-[#1B4332] block mb-1">
@@ -324,11 +369,11 @@ export function AuthModal({
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <select
                     value={state}
                     onChange={(e) => setState(e.target.value)}
-                    className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                    className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
                   >
                     {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
                       <option key={st}>{st}</option>
@@ -339,66 +384,112 @@ export function AuthModal({
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
                     placeholder="District"
-                    className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                    className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
                   />
                   <input
                     value={block}
                     onChange={(e) => setBlock(e.target.value)}
                     placeholder="Block"
-                    className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                    className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
                   />
                   <input
                     required
                     value={village}
                     onChange={(e) => setVillage(e.target.value)}
                     placeholder="Village"
-                    className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                    className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
                   />
                 </div>
               </div>
             )}
 
-            <div>
-              <label className="font-semibold text-[#43524B]">Email Address</label>
-              <div className="relative mt-1">
-                <Mail className="w-3.5 h-3.5 text-[#8C9992] absolute left-3 top-2.5" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
-                />
+            {/* SELLER SIGNUP: Step 3 -> Contact Name & Mobile */}
+            {mode === 'signup' && role === 'seller' && signupStep === 3 && (
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="font-semibold text-[#43524B]">Full Name</label>
+                  <input
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Your full name"
+                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-[#43524B]">Mobile Number</label>
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                  />
+                </div>
               </div>
-            </div>
+            )}
 
-            <div>
-              <label className="font-semibold text-[#43524B]">Password</label>
-              <div className="relative mt-1">
-                <Lock className="w-3.5 h-3.5 text-[#8C9992] absolute left-3 top-2.5" />
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
-                />
-              </div>
-            </div>
+            {/* Email & Password shown on Login OR Final Step of Sign Up */}
+            {(mode === 'login' ||
+              (mode === 'signup' && ((role === 'buyer' && signupStep === 2) || (role === 'seller' && signupStep === 3)))) && (
+              <>
+                <div>
+                  <label className="font-semibold text-[#43524B]">Email Address</label>
+                  <div className="relative mt-1">
+                    <Mail className="w-3.5 h-3.5 text-[#8C9992] absolute left-3 top-2.5" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full pl-9 pr-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
+                    />
+                  </div>
+                </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-[#1B4332] hover:bg-[#143326] text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer"
-            >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {mode === 'login'
-                ? `Sign In as ${role === 'seller' ? 'Seller' : 'Buyer'}`
-                : `Create ${role === 'seller' ? 'Seller' : 'Buyer'} Account`}
-            </button>
+                <div>
+                  <label className="font-semibold text-[#43524B]">Password</label>
+                  <div className="relative mt-1">
+                    <Lock className="w-3.5 h-3.5 text-[#8C9992] absolute left-3 top-2.5" />
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimum 6 characters"
+                      className="w-full pl-9 pr-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none focus:border-[#1B4332]"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              {mode === 'signup' && signupStep > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setSignupStep((s) => s - 1)}
+                  className="px-4 py-2.5 border border-[#D8D3C8] bg-white rounded-xl font-bold text-[#43524B] cursor-pointer"
+                >
+                  Back
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex-1 bg-[#1B4332] hover:bg-[#143326] text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {mode === 'login'
+                  ? `Sign In as ${role === 'seller' ? 'Seller' : 'Buyer'}`
+                  : signupStep < (role === 'seller' ? 3 : 2)
+                  ? 'Next Step →'
+                  : `Create ${role === 'seller' ? 'Seller' : 'Buyer'} Account`}
+              </button>
+            </div>
           </form>
         </div>
       </div>
