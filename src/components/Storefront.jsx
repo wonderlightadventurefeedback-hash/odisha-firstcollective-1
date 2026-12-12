@@ -82,7 +82,7 @@ export default function Storefront({
     <div className="space-y-12 pb-16">
       {/* 1. Hero Section — Auto-Scrolling Craft Slideshow (every 2s) + Admin-Controlled Transparency */}
       {activeView === 'home' && (
-        <section className="relative bg-neutral-900 text-white pt-44 pb-44 sm:pt-56 sm:pb-56 overflow-hidden">
+        <section className="relative bg-neutral-900 text-white pt-32 pb-32 sm:pt-40 sm:pb-40 overflow-hidden">
           {/* Full-bleed auto-scrolling craft & SHG background images */}
           {heroSlides.map((src, idx) => (
             <img
