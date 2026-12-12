@@ -40,8 +40,10 @@ const SELLER_CATEGORIES = [
   },
 ];
 
-export default function SellerRegisterModal({ isOpen, onClose, onRegister }) {
+export default function SellerRegisterModal({ isOpen, categories = [], onClose, onRegister }) {
   const [sellerCategory, setSellerCategory] = useState(null);
+  const [entityType, setEntityType] = useState('Individual');
+  const [sellingCategories, setSellingCategories] = useState([]);
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
@@ -59,11 +61,19 @@ export default function SellerRegisterModal({ isOpen, onClose, onRegister }) {
 
   if (!isOpen) return null;
 
+  const toggleSellingCat = (catId) => {
+    setSellingCategories((prev) =>
+      prev.includes(catId) ? prev.filter((id) => id !== catId) : [...prev, catId]
+    );
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     onRegister({
       id: `SEL-${Math.floor(200 + Math.random() * 800)}`,
       sellerCategory,
+      entityType,
+      sellingCategories,
       name,
       mobile,
       email,
@@ -196,6 +206,18 @@ export default function SellerRegisterModal({ isOpen, onClose, onRegister }) {
                 />
               </div>
               <div>
+                <label className="font-semibold text-[#43524B]">Entity Type</label>
+                <select
+                  value={entityType}
+                  onChange={(e) => setEntityType(e.target.value)}
+                  className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                >
+                  {['Individual', 'Shop / Trader', 'SHG (Self-Help Group)', 'Co-operative'].map((et) => (
+                    <option key={et}>{et}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
                 <label className="font-semibold text-[#43524B]">Email Address</label>
                 <input
                   type="email"
@@ -207,6 +229,33 @@ export default function SellerRegisterModal({ isOpen, onClose, onRegister }) {
                 />
               </div>
             </div>
+
+            {categories.length > 0 && (
+              <div>
+                <label className="font-semibold text-[#43524B] block mb-1">
+                  Product Categories You Sell (Select one or more)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {categories.map((c) => {
+                    const active = sellingCategories.includes(c.id);
+                    return (
+                      <button
+                        type="button"
+                        key={c.id}
+                        onClick={() => toggleSellingCat(c.id)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                          active
+                            ? 'bg-[#1B4332] text-white border-[#1B4332]'
+                            : 'bg-white text-[#43524B] border-[#D8D3C8]'
+                        }`}
+                      >
+                        {active ? '✓ ' : '+ '}{c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Location: State, District, Block, Village */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">

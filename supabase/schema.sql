@@ -184,6 +184,19 @@ create table if not exists profiles (
 );
 
 alter table profiles add column if not exists phone text;
+alter table profiles add column if not exists "entityType" text;
+alter table profiles add column if not exists "sellingCategories" jsonb default '[]'::jsonb;
+alter table profiles add column if not exists "deliveryAddress" text;
+alter table profiles add column if not exists pincode text;
+alter table profiles add column if not exists block text;
+
+alter table sellers add column if not exists "entityType" text;
+alter table sellers add column if not exists "sellingCategories" jsonb default '[]'::jsonb;
+alter table sellers add column if not exists "sellerCategory" text;
+alter table sellers add column if not exists mobile text;
+alter table sellers add column if not exists email text;
+alter table sellers add column if not exists block text;
+alter table sellers add column if not exists "rejectionReason" text;
 
 -- Enable RLS with open hackathon demo policies (tighten with auth.uid() for production)
 alter table categories enable row level security;

@@ -10,7 +10,7 @@ import { EnquiryModal, OrdersView } from './components/OrdersAndEnquiry';
 import SellerDashboard from './components/SellerDashboard';
 import AdminDashboard from './components/AdminDashboard';
 import SellerRegisterModal from './components/SellerRegisterModal';
-import { AuthModal, AdminLoginGate } from './components/AuthPages';
+import { AuthModal, AdminLoginGate, CompleteProfileModal } from './components/AuthPages';
 import { TRANSLATIONS } from './data/translations';
 import { executeCollectiveReservation } from './utils/collectiveEngine';
 import { executePooledCheckout } from './utils/pooledEngine';
@@ -92,6 +92,7 @@ export default function App() {
   const [isSellerRegOpen, setIsSellerRegOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialRole, setAuthInitialRole] = useState('buyer');
+  const [showCompleteProfile, setShowCompleteProfile] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [currentProfile, setCurrentProfile] = useState(null);
   const [toast, setToast] = useState('');
@@ -104,6 +105,9 @@ export default function App() {
         setCurrentUser(session.user);
         const prof = await fetchOrCreateProfile(session.user);
         setCurrentProfile(prof);
+        if (prof && prof.role !== 'admin' && (!prof.phone || (prof.role === 'seller' && !prof.shopName))) {
+          setShowCompleteProfile(true);
+        }
       }
     });
 
@@ -113,9 +117,13 @@ export default function App() {
           setCurrentUser(session.user);
           const prof = await fetchOrCreateProfile(session.user);
           setCurrentProfile(prof);
+          if (prof && prof.role !== 'admin' && (!prof.phone || (prof.role === 'seller' && !prof.shopName))) {
+            setShowCompleteProfile(true);
+          }
         } else {
           setCurrentUser(null);
           setCurrentProfile(null);
+          setShowCompleteProfile(false);
         }
       }
     );
@@ -557,8 +565,14 @@ export default function App() {
         const newSeller = {
           id: user.id,
           name: prof.fullName || user.email,
+          mobile: prof.phone || '',
+          email: user.email || '',
+          entityType: prof.entityType || 'Individual',
+          sellerCategory: prof.entityType || 'Artisan',
+          sellingCategories: prof.sellingCategories || [],
           shopName: prof.shopName,
           village: prof.village || '',
+          block: prof.block || '',
           district: prof.district || '',
           state: prof.state || 'Odisha',
           status: 'pending',
@@ -574,11 +588,55 @@ export default function App() {
       });
       setActiveSellerId(user.id);
     }
+    if (prof && prof.role !== 'admin' && (!prof.phone || (prof.role === 'seller' && !prof.shopName))) {
+      setShowCompleteProfile(true);
+    }
     showToast(
       prof?.role === 'seller'
         ? 'Seller account registered — awaiting Admin approval in /admin'
         : `Signed in as ${prof?.fullName || user.email}`
     );
+  };
+
+  const handleSaveCompletedProfile = async (updatedProfile) => {
+    setCurrentProfile(updatedProfile);
+    await upsertRow('profiles', updatedProfile);
+    setShowCompleteProfile(false);
+
+    if (updatedProfile.role === 'seller') {
+      setSellers((prev) => {
+        const exists = prev.find((s) => s.id === updatedProfile.id);
+        const sellerObj = {
+          id: updatedProfile.id,
+          name: updatedProfile.fullName,
+          mobile: updatedProfile.phone,
+          email: updatedProfile.email,
+          entityType: updatedProfile.entityType || 'Individual',
+          sellerCategory: updatedProfile.entityType || 'Artisan',
+          sellingCategories: updatedProfile.sellingCategories || [],
+          shopName: updatedProfile.shopName || updatedProfile.fullName,
+          village: updatedProfile.village || '',
+          block: updatedProfile.block || '',
+          district: updatedProfile.district || '',
+          state: updatedProfile.state || 'Odisha',
+          status: exists?.status || 'pending',
+          publicConsent: true,
+          isSample: false,
+          rating: exists?.rating || 0,
+          joined: exists?.joined || new Date().toISOString().slice(0, 10),
+          story: `${updatedProfile.entityType || 'Producer'} from ${updatedProfile.village || updatedProfile.district}, ${updatedProfile.state}.`,
+          process: 'Direct rural producer.',
+        };
+        upsertRow('sellers', sellerObj);
+        return exists
+          ? prev.map((s) => (s.id === sellerObj.id ? sellerObj : s))
+          : [sellerObj, ...prev];
+      });
+      setActiveSellerId(updatedProfile.id);
+      showToast('Seller profile submitted for Admin approval!');
+    } else {
+      showToast('Buyer profile saved!');
+    }
   };
 
   const handleSignOut = async () => {
@@ -903,6 +961,7 @@ export default function App() {
 
       <SellerRegisterModal
         isOpen={isSellerRegOpen}
+        categories={categories}
         onClose={() => setIsSellerRegOpen(false)}
         onRegister={handleRegisterSeller}
       />
@@ -910,8 +969,18 @@ export default function App() {
       <AuthModal
         isOpen={authModalOpen}
         initialRole={authInitialRole}
+        categories={categories}
         onClose={() => setAuthModalOpen(false)}
         onAuthSuccess={handleAuthSuccess}
+      />
+
+      <CompleteProfileModal
+        isOpen={showCompleteProfile}
+        user={currentUser}
+        profile={currentProfile}
+        categories={categories}
+        onSaveProfile={handleSaveCompletedProfile}
+        onClose={() => setShowCompleteProfile(false)}
       />
 
       {toast && (

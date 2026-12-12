@@ -118,8 +118,11 @@ export async function signUpWithEmail({
   fullName,
   phone = '',
   role = 'buyer',
+  entityType = 'Individual',
+  sellingCategories = [],
   shopName = '',
   village = '',
+  block = '',
   district = '',
   state = 'Odisha',
 }) {
@@ -128,7 +131,7 @@ export async function signUpWithEmail({
     email,
     password,
     options: {
-      data: { full_name: fullName, phone, role, shop_name: shopName },
+      data: { full_name: fullName, phone, role, shop_name: shopName, entity_type: entityType },
     },
   });
 
@@ -139,8 +142,11 @@ export async function signUpWithEmail({
       fullName: fullName || email.split('@')[0],
       phone,
       role,
+      entityType,
+      sellingCategories,
       shopName,
       village,
+      block,
       district,
       state,
       createdAt: new Date().toISOString().slice(0, 10),

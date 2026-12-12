@@ -39,9 +39,19 @@ function GoogleIcon() {
   );
 }
 
+const ENTITY_TYPES = [
+  'Individual',
+  'Shop / Trader',
+  'SHG (Self-Help Group)',
+  'Weaver',
+  'Farmer',
+  'Artisan',
+];
+
 export function AuthModal({
   isOpen,
   initialRole = 'buyer',
+  categories = [],
   onClose,
   onAuthSuccess,
 }) {
@@ -51,8 +61,11 @@ export function AuthModal({
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [entityType, setEntityType] = useState('Individual');
+  const [sellingCategories, setSellingCategories] = useState([]);
   const [shopName, setShopName] = useState('');
   const [village, setVillage] = useState('');
+  const [block, setBlock] = useState('');
   const [district, setDistrict] = useState('');
   const [state, setState] = useState('Odisha');
   const [loading, setLoading] = useState(false);
@@ -60,6 +73,12 @@ export function AuthModal({
   const [info, setInfo] = useState('');
 
   if (!isOpen) return null;
+
+  const toggleCategory = (catId) => {
+    setSellingCategories((prev) =>
+      prev.includes(catId) ? prev.filter((id) => id !== catId) : [...prev, catId]
+    );
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -85,8 +104,11 @@ export function AuthModal({
         fullName,
         phone,
         role,
+        entityType,
+        sellingCategories,
         shopName,
         village,
+        block,
         district,
         state,
       });
@@ -249,32 +271,60 @@ export function AuthModal({
             )}
 
             {mode === 'signup' && role === 'seller' && (
-              <div className="space-y-2.5 p-3 rounded-xl bg-[#E8F3EC]/60 border border-[#CBE2D3]">
-                <div>
-                  <label className="font-semibold text-[#1B4332]">Shop / SHG / Weaver Group Name</label>
-                  <input
-                    required
-                    value={shopName}
-                    onChange={(e) => setShopName(e.target.value)}
-                    placeholder="e.g., Bargarh Handloom Co-op"
-                    className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none"
-                  />
+              <div className="space-y-2.5 p-3.5 rounded-xl bg-[#E8F3EC]/60 border border-[#CBE2D3]">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-semibold text-[#1B4332]">Seller Type</label>
+                    <select
+                      value={entityType}
+                      onChange={(e) => setEntityType(e.target.value)}
+                      className="w-full mt-1 px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none"
+                    >
+                      {ENTITY_TYPES.map((et) => (
+                        <option key={et} value={et}>{et}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-semibold text-[#1B4332]">Shop / Group Name</label>
+                    <input
+                      required
+                      value={shopName}
+                      onChange={(e) => setShopName(e.target.value)}
+                      placeholder="e.g., Bargarh Handloom"
+                      className="w-full mt-1 px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl outline-none"
+                    />
+                  </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <input
-                    required
-                    value={village}
-                    onChange={(e) => setVillage(e.target.value)}
-                    placeholder="Village"
-                    className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                  />
-                  <input
-                    required
-                    value={district}
-                    onChange={(e) => setDistrict(e.target.value)}
-                    placeholder="District"
-                    className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
-                  />
+
+                {categories.length > 0 && (
+                  <div>
+                    <label className="font-semibold text-[#1B4332] block mb-1">
+                      Product Categories You Sell (Select one or more)
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {categories.map((cat) => {
+                        const active = sellingCategories.includes(cat.id);
+                        return (
+                          <button
+                            type="button"
+                            key={cat.id}
+                            onClick={() => toggleCategory(cat.id)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-[#1B4332] text-white border-[#1B4332]'
+                                : 'bg-white text-[#43524B] border-[#D8D3C8]'
+                            }`}
+                          >
+                            {active ? '✓ ' : '+ '}{cat.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <select
                     value={state}
                     onChange={(e) => setState(e.target.value)}
@@ -284,6 +334,26 @@ export function AuthModal({
                       <option key={st}>{st}</option>
                     ))}
                   </select>
+                  <input
+                    required
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    placeholder="District"
+                    className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                  />
+                  <input
+                    value={block}
+                    onChange={(e) => setBlock(e.target.value)}
+                    placeholder="Block"
+                    className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                  />
+                  <input
+                    required
+                    value={village}
+                    onChange={(e) => setVillage(e.target.value)}
+                    placeholder="Village"
+                    className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                  />
                 </div>
               </div>
             )}
@@ -462,6 +532,254 @@ export function AdminLoginGate({
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             Sign In to Admin Panel
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Shown automatically after Google Sign-In when profile details (phone, address, or seller categories/shop) are missing.
+ */
+export function CompleteProfileModal({
+  isOpen,
+  user,
+  profile,
+  categories = [],
+  onSaveProfile,
+  onClose,
+}) {
+  const [role, setRole] = useState(profile?.role === 'seller' ? 'seller' : 'buyer');
+  const [fullName, setFullName] = useState(profile?.fullName || user?.user_metadata?.full_name || '');
+  const [phone, setPhone] = useState(profile?.phone || '');
+  const [deliveryAddress, setDeliveryAddress] = useState(profile?.deliveryAddress || '');
+  const [pincode, setPincode] = useState(profile?.pincode || '');
+
+  // Seller-specific onboarding fields
+  const [entityType, setEntityType] = useState(profile?.entityType || 'Individual');
+  const [shopName, setShopName] = useState(profile?.shopName || '');
+  const [sellingCategories, setSellingCategories] = useState(profile?.sellingCategories || []);
+  const [state, setState] = useState(profile?.state || 'Odisha');
+  const [district, setDistrict] = useState(profile?.district || '');
+  const [block, setBlock] = useState(profile?.block || '');
+  const [village, setVillage] = useState(profile?.village || '');
+
+  if (!isOpen || !user) return null;
+
+  const toggleCat = (catId) => {
+    setSellingCategories((prev) =>
+      prev.includes(catId) ? prev.filter((id) => id !== catId) : [...prev, catId]
+    );
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSaveProfile({
+      id: user.id,
+      email: user.email || '',
+      fullName,
+      phone,
+      role,
+      deliveryAddress,
+      pincode,
+      entityType,
+      shopName,
+      sellingCategories,
+      state,
+      district,
+      block,
+      village,
+      createdAt: profile?.createdAt || new Date().toISOString().slice(0, 10),
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-[#FAF9F5] border border-[#DCD6C8] rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl my-auto animate-fade-up">
+        <div className="bg-[#1B4332] text-white px-6 py-4 flex items-center justify-between">
+          <div>
+            <h3 className="font-serif-display text-lg font-bold">Complete Your Profile</h3>
+            <p className="text-[11px] text-[#D1FAE5]">
+              Signed in via Google ({user.email}) — add your details to continue
+            </p>
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-white/10 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-3.5 text-xs max-h-[78vh] overflow-y-auto">
+          <div className="grid grid-cols-2 gap-2 bg-[#EFECE4] p-1 rounded-2xl">
+            {['buyer', 'seller'].map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRole(r)}
+                className={`py-2 rounded-xl font-bold capitalize cursor-pointer ${
+                  role === r ? 'bg-[#1B4332] text-white' : 'text-[#43524B]'
+                }`}
+              >
+                {r === 'seller' ? 'Seller / Producer' : 'Buyer Account'}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="font-semibold text-[#43524B]">Full Name</label>
+              <input
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="font-semibold text-[#43524B]">Mobile Number</label>
+              <input
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+              />
+            </div>
+          </div>
+
+          {role === 'buyer' ? (
+            <div className="space-y-3">
+              <div>
+                <label className="font-semibold text-[#43524B]">Delivery Address</label>
+                <textarea
+                  required
+                  rows={2}
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  placeholder="House no., street, landmark..."
+                  className="w-full mt-1 px-3 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <select
+                  value={state}
+                  onChange={(e) => setState(e.target.value)}
+                  className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                >
+                  {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
+                    <option key={st}>{st}</option>
+                  ))}
+                </select>
+                <input
+                  required
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  placeholder="District"
+                  className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                />
+                <input
+                  required
+                  value={pincode}
+                  onChange={(e) => setPincode(e.target.value)}
+                  placeholder="PIN Code"
+                  className="px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3 p-3.5 rounded-xl bg-[#E8F3EC]/60 border border-[#CBE2D3]">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="font-semibold text-[#1B4332]">Seller Type</label>
+                  <select
+                    value={entityType}
+                    onChange={(e) => setEntityType(e.target.value)}
+                    className="w-full mt-1 px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                  >
+                    {ENTITY_TYPES.map((et) => (
+                      <option key={et}>{et}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold text-[#1B4332]">Shop / SHG / Farm Name</label>
+                  <input
+                    required
+                    value={shopName}
+                    onChange={(e) => setShopName(e.target.value)}
+                    placeholder="Enter shop or group name"
+                    className="w-full mt-1 px-2.5 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                  />
+                </div>
+              </div>
+
+              {categories.length > 0 && (
+                <div>
+                  <label className="font-semibold text-[#1B4332] block mb-1">
+                    Product Categories You Sell (Multi-select)
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {categories.map((c) => {
+                      const active = sellingCategories.includes(c.id);
+                      return (
+                        <button
+                          type="button"
+                          key={c.id}
+                          onClick={() => toggleCat(c.id)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                            active
+                              ? 'bg-[#1B4332] text-white border-[#1B4332]'
+                              : 'bg-white text-[#43524B] border-[#D8D3C8]'
+                          }`}
+                        >
+                          {active ? '✓ ' : '+ '}{c.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <select
+                  value={state}
+                  onChange={(e) => setState(e.target.value)}
+                  className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                >
+                  {['Odisha', 'Bihar', 'West Bengal', 'Rajasthan', 'Gujarat', 'Assam'].map((st) => (
+                    <option key={st}>{st}</option>
+                  ))}
+                </select>
+                <input
+                  required
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  placeholder="District"
+                  className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                />
+                <input
+                  value={block}
+                  onChange={(e) => setBlock(e.target.value)}
+                  placeholder="Block"
+                  className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                />
+                <input
+                  required
+                  value={village}
+                  onChange={(e) => setVillage(e.target.value)}
+                  placeholder="Village"
+                  className="px-2 py-2 bg-white border border-[#D8D3C8] rounded-xl"
+                />
+              </div>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="w-full bg-[#1B4332] hover:bg-[#143326] text-white font-bold py-2.5 rounded-xl cursor-pointer"
+          >
+            {role === 'seller' ? 'Submit Seller Details for Admin Approval' : 'Save Buyer Profile'}
           </button>
         </form>
       </div>
