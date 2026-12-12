@@ -204,19 +204,23 @@
   0%, 100% {
     transform: translateY(0px) rotate(0deg);
   }
-  25% {
-    transform: translateY(-5px) rotate(-4deg);
+  20% {
+    transform: translateY(-4px) rotate(-10deg);
   }
-  50% {
-    transform: translateY(-8px) rotate(0deg);
+  40% {
+    transform: translateY(-6px) rotate(10deg);
   }
-  75% {
-    transform: translateY(-4px) rotate(4deg);
+  60% {
+    transform: translateY(-3px) rotate(-8deg);
+  }
+  80% {
+    transform: translateY(-5px) rotate(8deg);
   }
 }
 
 .animate-bot-wave {
-  animation: botFloatWave 3.6s ease-in-out infinite;
+  transform-origin: bottom center;
+  animation: botFloatWave 2.8s ease-in-out infinite;
 }
 .animate-bot-wave:active {
   animation-play-state: paused;
