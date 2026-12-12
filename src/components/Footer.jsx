@@ -23,8 +23,17 @@ export default function Footer({
   };
 
   return (
-    <footer className="bg-[#FDF6E7] border-t border-[#EAE0C8] text-[#43524B] mt-auto pt-6 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
+    <footer className="relative bg-[#FDF6E7] border-t border-[#EAE0C8] text-[#2F3D36] mt-auto pt-8 pb-8 overflow-hidden">
+      {/* Full Village Background Image (trees, palms & huts clearly visible behind footer) */}
+      <img
+        src="/footer-village.jpg"
+        alt="Rural Village Heritage — Gaon to Growth"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover object-bottom opacity-90"
+      />
+      {/* Subtle transparent cream wash for text readability without hiding the artwork */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FDF6E7]/85 via-[#FDF6E7]/55 to-[#FDF6E7]/10" />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
         {/* Top Row: Brand Info (Left) + Newsletter (Right) */}
         <div className="grid md:grid-cols-12 gap-5 items-center pb-4 border-b border-[#EAE2D6]">
           <div className="md:col-span-6 space-y-1.5">
@@ -134,19 +143,9 @@ export default function Footer({
           </div>
         </div>
 
-        <div className="text-center text-[10px] font-medium text-[#6B7A72] pb-2">
+        <div className="text-center text-[10px] font-semibold text-[#3D4A43] pb-1">
           © {new Date().getFullYear()} GRAMSETU · UTKALOOM. All Rights Reserved.
         </div>
-      </div>
-
-      {/* Village Banner Seamlessly Blended into Footer */}
-      <div className="relative w-full h-28 sm:h-36 overflow-hidden -mt-2">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#FDF6E7] to-transparent z-10" />
-        <img
-          src="/footer-village.jpg"
-          alt="Rural Village Heritage — Gaon to Growth"
-          className="w-full h-full object-cover object-bottom"
-        />
       </div>
     </footer>
   );
