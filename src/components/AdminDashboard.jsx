@@ -158,6 +158,111 @@ export default function AdminDashboard({
     subOrders.filter((s) => s.status === 'Confirmed / Reserved').length;
   const totalOrd = Math.max(orders.length + subOrders.length, 1);
 
+  const buildRfqViewData = (r) => {
+    const rfqOffers = offers.filter((o) => o.rfqId === r.id);
+    const matches = matchSuppliersForRfq(r, products, sellers);
+    const linkedMain = mainOrders.find((m) => m.rfqId === r.id);
+    const linkedSubs = linkedMain
+      ? subOrders.filter((s) => s.mainOrderId === linkedMain.id)
+      : [];
+    const isTransferred =
+      r.status === 'Transferred to Seller(s)' ||
+      r.status === 'Confirmed & Sent to Sellers' ||
+      r.status === 'Confirmed / Reserved';
+    const isApproved = r.status === 'Approved (Ready to Transfer)';
+
+    const contribList =
+      linkedSubs.length > 0
+        ? linkedSubs.map((sub) => {
+            const sel = sellers.find((s) => s.id === sub.sellerId);
+            const prod = products.find((p) => p.id === sub.productId);
+            return {
+              key: sub.id,
+              sub,
+              seller:
+                sel || {
+                  id: sub.sellerId,
+                  shopName: sub.sellerName || 'Verified Producer',
+                  name: sub.sellerName || 'Producer',
+                  state: 'Odisha',
+                },
+              product: prod,
+              readyQty: Number(sub.readyQty || 0),
+              futureQty: Number(sub.futureQty || 0),
+              qty: Number(sub.qty || 0),
+              rate: Number(sub.ratePerUnit || 0),
+              total: Number(sub.lineTotal || 0),
+            };
+          })
+        : rfqOffers.filter((o) => Number(o.offeredQty || 0) > 0).length > 0
+        ? rfqOffers
+            .filter((o) => Number(o.offeredQty || 0) > 0)
+            .map((o) => {
+              const sel = sellers.find((s) => s.id === o.sellerId);
+              const prod = products.find((p) => p.id === o.productId);
+              return {
+                key: o.id,
+                seller: sel,
+                product: prod,
+                readyQty: o.readyQty,
+                futureQty: o.futureQty,
+                qty: o.offeredQty,
+                rate: o.ratePerUnit,
+                total: o.offeredQty * o.ratePerUnit,
+              };
+            })
+        : (() => {
+            let rem = Number(r.quantity || 0);
+            return matches.map((m) => {
+              const rTake = Math.min(rem, m.availableReady);
+              const fTake = Math.min(Math.max(0, rem - rTake), m.availableFuture);
+              const qty = rTake + fTake;
+              rem = Math.max(0, rem - qty);
+              const rate = Number(m.product.wholesalePrice || m.product.retailPrice);
+              return {
+                key: m.product.id,
+                seller: m.seller,
+                product: m.product,
+                readyQty: rTake,
+                futureQty: fTake,
+                qty,
+                availableReady: m.availableReady,
+                availableFuture: m.availableFuture,
+                rate,
+                total: qty * rate,
+              };
+            });
+          })();
+
+    const sellerStatuses = linkedSubs.map((s) => s.status);
+    const sellerStatusSummary =
+      linkedSubs.length === 0
+        ? 'Awaiting Transfer'
+        : sellerStatuses.every((st) => st === 'Delivered')
+        ? 'All Delivered'
+        : sellerStatuses.some((st) => st === 'Dispatched')
+        ? 'Dispatched'
+        : sellerStatuses.some((st) => st === 'In Production' || st === 'Quality Check')
+        ? 'In Production'
+        : linkedSubs[0].status;
+    const adminStatusLabel = isTransferred
+      ? 'Transferred'
+      : isApproved
+      ? 'Approved'
+      : 'Pending Approval';
+
+    return {
+      rfq: r,
+      mainOrder: linkedMain,
+      subOrders: linkedSubs,
+      contribList,
+      isApproved,
+      isTransferred,
+      adminStatusLabel,
+      sellerStatusSummary,
+    };
+  };
+
   return (
     <DashboardShell
       panelTitle="Admin Panel"
@@ -736,107 +841,7 @@ export default function AdminDashboard({
             </div>
           )}
 
-          {/* Full View Bulk Order Modal (portaled to document.body so it is never clipped) */}
-          {fullViewOrder &&
-            createPortal(
-              <div
-                onClick={() => setFullViewOrder(null)}
-                className="fixed inset-0 z-[100] bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
-              >
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-fade-up"
-                >
-                  <div className="bg-[#1B4332] text-white px-6 py-4 flex items-center justify-between shrink-0">
-                  <div>
-                    <div className="text-[11px] font-bold text-[#FDE68A] uppercase tracking-wider">
-                      Full Bulk Order Details · {fullViewOrder.rfq.id}
-                    </div>
-                    <h3 className="text-lg font-bold">{fullViewOrder.rfq.title}</h3>
-                  </div>
-                  <button
-                    onClick={() => setFullViewOrder(null)}
-                    className="p-1.5 rounded-full hover:bg-white/10 cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="p-6 space-y-5 text-xs flex-1 overflow-y-auto">
-                  {/* Statuses + Order Info Grid */}
-                  <div className="grid sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
-                    <div className="space-y-1.5">
-                      <div className="font-bold text-[#1B4332]">Buyer &amp; Delivery Details</div>
-                      <div><strong>Buyer:</strong> {fullViewOrder.rfq.buyerName} {fullViewOrder.rfq.buyerPhone ? `(${fullViewOrder.rfq.buyerPhone})` : ''}</div>
-                      <div><strong>Delivery Address:</strong> {fullViewOrder.rfq.deliveryLocation}</div>
-                      <div><strong>Deadline:</strong> {fullViewOrder.rfq.deadline}</div>
-                      {fullViewOrder.rfq.paymentMethod && (
-                        <div>
-                          <strong>Payment:</strong> {fullViewOrder.rfq.paymentMethod} ({fullViewOrder.rfq.paymentStatus || 'Unpaid'})
-                        </div>
-                      )}
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="font-bold text-[#1B4332]">Order &amp; Status Summary</div>
-                      <div><strong>Requested Qty:</strong> {fullViewOrder.rfq.quantity} {fullViewOrder.rfq.unit}s</div>
-                      <div><strong>Target / Avg Rate:</strong> {formatINR(fullViewOrder.rfq.targetPrice)} / {fullViewOrder.rfq.unit}</div>
-                      {fullViewOrder.mainOrder && (
-                        <div><strong>Main Order:</strong> {fullViewOrder.mainOrder.id} · Total {formatINR(fullViewOrder.mainOrder.totalValue)}</div>
-                      )}
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <span className="bg-[#E8F3EC] text-[#1B4332] font-bold px-2.5 py-1 rounded-full">
-                          Admin: {fullViewOrder.adminStatusLabel}
-                        </span>
-                        <span className="bg-[#1B4332] text-white font-bold px-2.5 py-1 rounded-full">
-                          Seller: {fullViewOrder.sellerStatusSummary}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* All Participating Sellers & Their Contributions */}
-                  <div className="space-y-2.5">
-                    <div className="font-bold text-sm text-slate-900">
-                      Participating Sellers ({fullViewOrder.contribList.length}) &amp; Unit Contributions
-                    </div>
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      {fullViewOrder.contribList.map((c) => {
-                        const sub = c.sub || fullViewOrder.subOrders.find((s) => s.sellerId === c.seller?.id);
-                        return (
-                          <div key={c.key} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                            <div className="flex justify-between items-start gap-2">
-                              <div className="font-bold text-slate-900">{c.seller?.shopName || sub?.sellerName || 'Producer'}</div>
-                              <span className="bg-[#1B4332] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                {c.qty} {fullViewOrder.rfq.unit}s
-                              </span>
-                            </div>
-                            <div className="text-slate-600">
-                              Owner: <strong>{c.seller?.name || 'Verified'}</strong> {c.seller?.mobile ? `· ${c.seller.mobile}` : ''}
-                            </div>
-                            <div className="text-slate-500">
-                              {c.seller?.village ? `${c.seller.village}, ` : ''}{c.seller?.district}, {c.seller?.state}
-                            </div>
-                            <div className="pt-1.5 border-t border-slate-200 flex justify-between items-center">
-                              <span>Ready: {c.readyQty} · Future: {c.futureQty}</span>
-                              <span className="font-extrabold text-[#1B4332]">
-                                {formatINR(c.total)} ({formatINR(c.rate)}/{fullViewOrder.rfq.unit})
-                              </span>
-                            </div>
-                            {sub && (
-                              <div className="text-[11px] font-bold text-[#B45309]">
-                                Sub-Order {sub.id} Status: {sub.status} · QC: {sub.qcStatus}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>,
-            document.body
-          )}
+          {fullViewOrder && null}
         </div>
       )}
 
@@ -1311,33 +1316,44 @@ export default function AdminDashboard({
                 Buyer Bulk RFQs ({rfqs.length})
               </div>
               {rfqs.map((r) => {
-                const isApproved = r.status === 'Approved (Ready to Transfer)';
-                const isTransferred =
-                  r.status === 'Transferred to Seller(s)' ||
-                  r.status === 'Confirmed & Sent to Sellers' ||
-                  r.status === 'Confirmed / Reserved';
+                const viewData = buildRfqViewData(r);
+                const { isApproved, isTransferred, contribList } = viewData;
                 return (
                   <div key={r.id} className="p-4 rounded-xl bg-[#EFFAF3] border border-[#CBE2D3] flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div>
-                      <div className="font-bold text-[#1B4332]">{r.id} · {r.title}</div>
+                      <div className="font-bold text-[#1B4332]">
+                        {r.id} · {r.title}{' '}
+                        <span className="text-[10px] font-semibold text-slate-500">
+                          ({contribList.length} Seller(s))
+                        </span>
+                      </div>
                       <div className="text-slate-600">
                         Buyer: {r.buyerName} · Qty: <strong>{r.quantity} {r.unit}s</strong> · Target: <strong>{formatINR(r.targetPrice)}/{r.unit}</strong> · Delivery: {r.deliveryLocation} ({r.deadline})
                       </div>
                     </div>
-                    {isApproved || isTransferred ? (
-                      <span className="bg-[#1B4332] text-white font-bold px-3 py-1 rounded-full text-[11px]">
-                        Confirmed · Ready in Bulk Orders ✓
-                      </span>
-                    ) : (
-                      onAdminApproveRfq && (
-                        <button
-                          onClick={() => onAdminApproveRfq(r)}
-                          className="bg-[#D97706] hover:bg-[#B45309] text-white font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Check className="w-3.5 h-3.5" /> Confirm Enquiry (Move to Bulk Orders)
-                        </button>
-                      )
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => setFullViewOrder(viewData)}
+                        className="bg-white border border-slate-300 hover:border-[#1B4332] text-slate-800 font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-[#1B4332]" /> View More
+                      </button>
+
+                      {isApproved || isTransferred ? (
+                        <span className="bg-[#1B4332] text-white font-bold px-3 py-1 rounded-full text-[11px]">
+                          Confirmed · Ready in Bulk Orders ✓
+                        </span>
+                      ) : (
+                        onAdminApproveRfq && (
+                          <button
+                            onClick={() => onAdminApproveRfq(r)}
+                            className="bg-[#D97706] hover:bg-[#B45309] text-white font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5" /> Confirm Enquiry (Move to Bulk Orders)
+                          </button>
+                        )
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -1542,6 +1558,108 @@ export default function AdminDashboard({
           </div>
         </div>
       )}
+
+      {/* Full View Bulk Order / Enquiry Modal (portaled to document.body so it works from both Bulk Orders & Wholesale Enquiries) */}
+      {fullViewOrder &&
+        createPortal(
+          <div
+            onClick={() => setFullViewOrder(null)}
+            className="fixed inset-0 z-[100] bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-fade-up"
+            >
+              <div className="bg-[#1B4332] text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <div>
+                  <div className="text-[11px] font-bold text-[#FDE68A] uppercase tracking-wider">
+                    Full Bulk Order Details · {fullViewOrder.rfq.id}
+                  </div>
+                  <h3 className="text-lg font-bold">{fullViewOrder.rfq.title}</h3>
+                </div>
+                <button
+                  onClick={() => setFullViewOrder(null)}
+                  className="p-1.5 rounded-full hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-5 text-xs flex-1 overflow-y-auto">
+                {/* Statuses + Order Info Grid */}
+                <div className="grid sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                  <div className="space-y-1.5">
+                    <div className="font-bold text-[#1B4332]">Buyer &amp; Delivery Details</div>
+                    <div><strong>Buyer:</strong> {fullViewOrder.rfq.buyerName} {fullViewOrder.rfq.buyerPhone ? `(${fullViewOrder.rfq.buyerPhone})` : ''}</div>
+                    <div><strong>Delivery Address:</strong> {fullViewOrder.rfq.deliveryLocation}</div>
+                    <div><strong>Deadline:</strong> {fullViewOrder.rfq.deadline}</div>
+                    {fullViewOrder.rfq.paymentMethod && (
+                      <div>
+                        <strong>Payment:</strong> {fullViewOrder.rfq.paymentMethod} ({fullViewOrder.rfq.paymentStatus || 'Unpaid'})
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="font-bold text-[#1B4332]">Order &amp; Status Summary</div>
+                    <div><strong>Requested Qty:</strong> {fullViewOrder.rfq.quantity} {fullViewOrder.rfq.unit}s</div>
+                    <div><strong>Target / Avg Rate:</strong> {formatINR(fullViewOrder.rfq.targetPrice)} / {fullViewOrder.rfq.unit}</div>
+                    {fullViewOrder.mainOrder && (
+                      <div><strong>Main Order:</strong> {fullViewOrder.mainOrder.id} · Total {formatINR(fullViewOrder.mainOrder.totalValue)}</div>
+                    )}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <span className="bg-[#E8F3EC] text-[#1B4332] font-bold px-2.5 py-1 rounded-full">
+                        Admin: {fullViewOrder.adminStatusLabel}
+                      </span>
+                      <span className="bg-[#1B4332] text-white font-bold px-2.5 py-1 rounded-full">
+                        Seller: {fullViewOrder.sellerStatusSummary}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* All Participating Sellers & Their Contributions */}
+                <div className="space-y-2.5">
+                  <div className="font-bold text-sm text-slate-900">
+                    Participating Sellers ({fullViewOrder.contribList.length}) &amp; Unit Contributions
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {fullViewOrder.contribList.map((c) => {
+                      const sub = c.sub || fullViewOrder.subOrders.find((s) => s.sellerId === c.seller?.id);
+                      return (
+                        <div key={c.key} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                          <div className="flex justify-between items-start gap-2">
+                            <div className="font-bold text-slate-900">{c.seller?.shopName || sub?.sellerName || 'Producer'}</div>
+                            <span className="bg-[#1B4332] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                              {c.qty > 0 ? `${c.qty} ${fullViewOrder.rfq.unit}s` : `Available: ${(c.availableReady || 0) + (c.availableFuture || 0)}`}
+                            </span>
+                          </div>
+                          <div className="text-slate-600">
+                            Owner: <strong>{c.seller?.name || 'Verified'}</strong> {c.seller?.mobile ? `· ${c.seller.mobile}` : ''}
+                          </div>
+                          <div className="text-slate-500">
+                            {c.seller?.village ? `${c.seller.village}, ` : ''}{c.seller?.district}, {c.seller?.state}
+                          </div>
+                          <div className="pt-1.5 border-t border-slate-200 flex justify-between items-center">
+                            <span>Ready: {c.readyQty} · Future: {c.futureQty}</span>
+                            <span className="font-extrabold text-[#1B4332]">
+                              {formatINR(c.total)} ({formatINR(c.rate)}/{fullViewOrder.rfq.unit})
+                            </span>
+                          </div>
+                          {sub && (
+                            <div className="text-[11px] font-bold text-[#B45309]">
+                              Sub-Order {sub.id} Status: {sub.status} · QC: {sub.qcStatus}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </DashboardShell>
   );
 }
