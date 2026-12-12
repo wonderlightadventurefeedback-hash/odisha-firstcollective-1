@@ -64,7 +64,12 @@ export default function Header({
       {/* Thin Top Utility Bar matching reference */}
       <div className="bg-[#143326] text-[#E2EFE8] text-[11px] py-1.5 px-4">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/logo.jpg"
+              alt="GRAMSETU AI"
+              className="w-4 h-4 rounded-full object-cover bg-white p-0.5"
+            />
             <span>{t.topBadge}</span>
             <span className="hidden sm:inline text-[#A7F3D0]">·</span>
             <button
@@ -115,9 +120,11 @@ export default function Header({
             onClick={() => setActiveView('home')}
             className="flex items-center gap-2 text-left cursor-pointer shrink-0"
           >
-            <span className="w-8 h-8 rounded-full bg-[#1B4332] flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-[#FBBF24]" />
-            </span>
+            <img
+              src="/logo.jpg"
+              alt="GRAMSETU AI Logo"
+              className="w-8 h-8 rounded-full object-cover bg-white border border-[#E5E0D5] p-0.5"
+            />
             <span className="font-serif-display text-lg font-bold text-[#1B4332] tracking-tight">
               GRAMSETU <span className="text-[#D97706]">AI</span>
             </span>

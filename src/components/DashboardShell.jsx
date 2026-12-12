@@ -40,9 +40,11 @@ export default function DashboardShell({
       >
         {/* Brand */}
         <div className="px-4 py-4 border-b border-slate-100 flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-[#1B4332] flex items-center justify-center shadow-xs shrink-0">
-            <Sparkles className="w-4 h-4 text-[#FBBF24]" />
-          </div>
+          <img
+            src="/logo.jpg"
+            alt="GRAMSETU AI Logo"
+            className="w-9 h-9 rounded-xl object-cover bg-white border border-slate-200 p-0.5 shadow-xs shrink-0"
+          />
           <div className="min-w-0">
             <div className="font-serif-display text-base font-bold text-[#1B4332] leading-tight truncate">
               Rural<span className="text-[#D97706]">Setu</span>
