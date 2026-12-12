@@ -422,7 +422,7 @@ export default function ProcurementDesk({
                           : activeRfq.status === 'Approved (Ready to Transfer)'
                           ? 'Your Order is Placed & Approved ✓'
                           : activeRfq.status === 'Transferred to Seller(s)' || activeRfq.status === 'Confirmed & Sent to Sellers' || activeRfq.status === 'Confirmed / Reserved'
-                          ? 'Your Order is Placed & Sent to Sellers ✓'
+                          ? 'Your Order is Placed & Confirmed ✓'
                           : `Place Bulk Order (${formatINR(displayAvgRate * activeRfq.quantity)})`}
                       </button>
                     </div>
@@ -556,7 +556,7 @@ export default function ProcurementDesk({
                           : activeRfq.status === 'Approved (Ready to Transfer)'
                           ? 'Your Order is Placed & Approved ✓'
                           : activeRfq.status === 'Transferred to Seller(s)' || activeRfq.status === 'Confirmed & Sent to Sellers' || activeRfq.status === 'Confirmed / Reserved'
-                          ? 'Your Order is Placed & Sent to Sellers ✓'
+                          ? 'Your Order is Placed & Confirmed ✓'
                           : `Place Bulk Order (${formatINR(agg.totalValue)})`}
                       </button>
                     </div>
