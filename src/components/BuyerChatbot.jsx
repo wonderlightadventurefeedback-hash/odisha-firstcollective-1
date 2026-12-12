@@ -514,7 +514,7 @@ ${JSON.stringify(ctx)}`;
 
   return (
     <>
-      {/* Floating Draggable Transparent Animated Bot Launcher */}
+      {/* Floating Draggable Transparent Bot Launcher (body still, ONLY hand waves!) */}
       {!isOpen && (
         <button
           onPointerDown={handlePointerDown}
@@ -527,13 +527,20 @@ ${JSON.stringify(ctx)}`;
               ? { left: `${pos.x}px`, top: `${pos.y}px`, right: 'auto', bottom: 'auto' }
               : undefined
           }
-          className="fixed bottom-4 right-5 z-40 w-[78px] bg-transparent border-none p-0 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none select-none animate-bot-wave drop-shadow-[0_12px_20px_rgba(27,67,50,0.35)] hover:scale-105 transition-transform"
+          className="fixed bottom-4 right-5 z-40 w-[84px] aspect-[420/569] bg-transparent border-none p-0 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none select-none drop-shadow-[0_12px_20px_rgba(27,67,50,0.35)] hover:scale-105 transition-transform"
         >
           <img
-            src="/bot-avatar.png"
+            src="/bot-body.png"
             alt="GRAMSETU AI Bot"
             draggable={false}
-            className="w-full h-auto object-contain pointer-events-none"
+            className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+          />
+          <img
+            src="/bot-hand.png"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="absolute inset-0 w-full h-full object-contain pointer-events-none animate-hand-wave"
           />
           <span className="absolute top-1 right-1 w-3 h-3 rounded-full bg-[#16A34A] border-2 border-white pointer-events-none" />
         </button>
@@ -546,11 +553,19 @@ ${JSON.stringify(ctx)}`;
           <div className="bg-[#1B4332] text-white px-4 py-3 space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <img
-                  src="/bot-avatar.png"
-                  alt="GRAMSETU AI Bot"
-                  className="w-9 h-9 object-contain animate-bot-wave shrink-0"
-                />
+                <div className="relative w-9 h-11 shrink-0">
+                  <img
+                    src="/bot-body.png"
+                    alt="GRAMSETU AI Bot"
+                    className="absolute inset-0 w-full h-full object-contain"
+                  />
+                  <img
+                    src="/bot-hand.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-contain animate-hand-wave"
+                  />
+                </div>
                 <div>
                   <div className="text-xs font-extrabold leading-tight">GRAMSETU AI Assistant</div>
                   <div className="text-[10px] text-[#A7F3D0]">{L.subtitle}</div>

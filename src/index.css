@@ -200,30 +200,27 @@
     0 2px 8px -2px rgba(30, 64, 175, 0.05);
 }
 
-@keyframes botFloatWave {
+@keyframes handWaveOnly {
   0%, 100% {
-    transform: translateY(0px) rotate(0deg);
+    transform: rotate(0deg);
   }
   20% {
-    transform: translateY(-4px) rotate(-10deg);
+    transform: rotate(-14deg);
   }
   40% {
-    transform: translateY(-6px) rotate(10deg);
+    transform: rotate(12deg);
   }
   60% {
-    transform: translateY(-3px) rotate(-8deg);
+    transform: rotate(-12deg);
   }
   80% {
-    transform: translateY(-5px) rotate(8deg);
+    transform: rotate(10deg);
   }
 }
 
-.animate-bot-wave {
-  transform-origin: bottom center;
-  animation: botFloatWave 2.8s ease-in-out infinite;
-}
-.animate-bot-wave:active {
-  animation-play-state: paused;
+.animate-hand-wave {
+  transform-origin: 70% 56%;
+  animation: handWaveOnly 2.2s ease-in-out infinite;
 }
 
 /* Custom subtle scrollbars */
