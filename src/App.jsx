@@ -1151,7 +1151,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs">
           <div>
             <div className="font-serif-display text-lg font-bold text-white">
-              GRAMSETU <span className="text-[#FBBF24]">AI</span> · UTKALOOM
+              GRAMSETU · UTKALOOM
             </div>
             <p className="text-[#A7F3D0] mt-0.5">
               {t.footerSub}

@@ -126,7 +126,7 @@ export default function Header({
               className="w-8 h-8 rounded-full object-cover bg-white border border-[#E5E0D5] p-0.5"
             />
             <span className="font-serif-display text-lg font-bold text-[#1B4332] tracking-tight">
-              GRAMSETU <span className="text-[#D97706]">AI</span>
+              GRAMSETU
             </span>
           </button>
 

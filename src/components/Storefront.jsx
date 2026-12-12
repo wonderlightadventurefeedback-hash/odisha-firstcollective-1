@@ -415,10 +415,14 @@ export default function Storefront({
                 })}
               </div>
 
-              {/* Center Real Photo */}
+              {/* Center Website Logo */}
               <div className="md:col-span-4 flex justify-center">
-                <div className="w-56 h-56 rounded-full overflow-hidden border-4 border-white shadow-xl">
-                  <ProductVisual type="pottery" alt="Indian rural crafts" />
+                <div className="w-56 h-56 rounded-full overflow-hidden border-4 border-white bg-white p-8 shadow-xl flex items-center justify-center">
+                  <img
+                    src="/logo.jpg"
+                    alt="GRAMSETU Logo"
+                    className="w-full h-full object-contain"
+                  />
                 </div>
               </div>
 

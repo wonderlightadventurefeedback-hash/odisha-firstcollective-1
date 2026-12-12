@@ -1270,8 +1270,11 @@ export default function AdminDashboard({
                 Buyer Bulk RFQs ({rfqs.length})
               </div>
               {rfqs.map((r) => {
-                const isConfirmed =
-                  r.status === 'Confirmed & Sent to Sellers' || r.status === 'Confirmed / Reserved';
+                const isApproved = r.status === 'Approved (Ready to Transfer)';
+                const isTransferred =
+                  r.status === 'Transferred to Seller(s)' ||
+                  r.status === 'Confirmed & Sent to Sellers' ||
+                  r.status === 'Confirmed / Reserved';
                 return (
                   <div key={r.id} className="p-4 rounded-xl bg-[#EFFAF3] border border-[#CBE2D3] flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div>
@@ -1280,17 +1283,17 @@ export default function AdminDashboard({
                         Buyer: {r.buyerName} · Qty: <strong>{r.quantity} {r.unit}s</strong> · Target: <strong>{formatINR(r.targetPrice)}/{r.unit}</strong> · Delivery: {r.deliveryLocation} ({r.deadline})
                       </div>
                     </div>
-                    {isConfirmed ? (
+                    {isApproved || isTransferred ? (
                       <span className="bg-[#1B4332] text-white font-bold px-3 py-1 rounded-full text-[11px]">
-                        {r.status}
+                        Confirmed · Ready in Bulk Orders ✓
                       </span>
                     ) : (
-                      onAdminConfirmRfq && (
+                      onAdminApproveRfq && (
                         <button
-                          onClick={() => onAdminConfirmRfq(r)}
-                          className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                          onClick={() => onAdminApproveRfq(r)}
+                          className="bg-[#D97706] hover:bg-[#B45309] text-white font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Send className="w-3.5 h-3.5" /> Confirm &amp; Send to Sellers
+                          <Check className="w-3.5 h-3.5" /> Confirm Enquiry (Move to Bulk Orders)
                         </button>
                       )
                     )}
