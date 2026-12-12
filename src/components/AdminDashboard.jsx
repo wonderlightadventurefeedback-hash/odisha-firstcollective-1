@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   LayoutDashboard,
   UserCheck,
@@ -713,11 +714,18 @@ export default function AdminDashboard({
             </div>
           )}
 
-          {/* Full View Bulk Order Modal */}
-          {fullViewOrder && (
-            <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-              <div className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl my-auto animate-fade-up">
-                <div className="bg-[#1B4332] text-white px-6 py-4 flex items-center justify-between">
+          {/* Full View Bulk Order Modal (portaled to document.body so it is never clipped) */}
+          {fullViewOrder &&
+            createPortal(
+              <div
+                onClick={() => setFullViewOrder(null)}
+                className="fixed inset-0 z-[100] bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-fade-up"
+                >
+                  <div className="bg-[#1B4332] text-white px-6 py-4 flex items-center justify-between shrink-0">
                   <div>
                     <div className="text-[11px] font-bold text-[#FDE68A] uppercase tracking-wider">
                       Full Bulk Order Details · {fullViewOrder.rfq.id}
@@ -732,7 +740,7 @@ export default function AdminDashboard({
                   </button>
                 </div>
 
-                <div className="p-6 space-y-5 text-xs max-h-[80vh] overflow-y-auto">
+                <div className="p-6 space-y-5 text-xs flex-1 overflow-y-auto">
                   {/* Statuses + Order Info Grid */}
                   <div className="grid sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
                     <div className="space-y-1.5">
@@ -804,7 +812,8 @@ export default function AdminDashboard({
                   </div>
                 </div>
               </div>
-            </div>
+            </div>,
+            document.body
           )}
         </div>
       )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Menu,
   Search,
@@ -26,13 +26,58 @@ export default function DashboardShell({
 }) {
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [introPhase, setIntroPhase] = useState('center'); // 'center' -> 'docking' -> 'done'
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setIntroPhase('docking'), 380);
+    const t2 = setTimeout(() => setIntroPhase('done'), 1050);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, []);
 
   const filteredMenu = menuItems.filter((item) =>
     item.label.toLowerCase().includes(sidebarSearch.toLowerCase())
   );
 
   return (
-    <div className="h-screen overflow-hidden bg-gradient-to-br from-[#E4F2EA] via-[#F5F9F6] to-[#FAF5EB] flex text-[#1A2421]">
+    <div className="h-screen overflow-hidden bg-gradient-to-br from-[#E4F2EA] via-[#F5F9F6] to-[#FAF5EB] flex text-[#1A2421] relative">
+      {/* Intro Splash Animation: Logo starts in center -> glides to top-left corner -> reveals Dashboard */}
+      {introPhase !== 'done' && (
+        <div
+          className={`fixed inset-0 z-[90] pointer-events-none transition-opacity duration-600 ${
+            introPhase === 'docking' ? 'opacity-0' : 'opacity-100'
+          } bg-gradient-to-br from-[#E4F2EA] via-[#F5F9F6] to-[#FAF5EB]`}
+        >
+          <div
+            className={`fixed transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center gap-3 ${
+              introPhase === 'center'
+                ? 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 scale-125'
+                : 'top-[28px] left-[28px] translate-x-0 translate-y-0 scale-100'
+            }`}
+          >
+            <img
+              src="/logo.jpg"
+              alt="GRAMSETU"
+              className="w-12 h-12 rounded-full object-cover bg-white border-2 border-[#1B4332] shadow-xl"
+            />
+            <div
+              className={`transition-opacity duration-300 ${
+                introPhase === 'center' ? 'opacity-100' : 'opacity-0'
+              }`}
+            >
+              <div className="font-serif-display text-lg font-extrabold text-[#1B4332] leading-none">
+                GRAMSETU
+              </div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-[#2D6A4F] mt-0.5">
+                {panelTitle}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Floating Dark-Forest Pill Sidebar Rail (V22 Style, stationary while workspace scrolls) */}
       <aside
         className={`${
@@ -206,7 +251,15 @@ export default function DashboardShell({
         </header>
 
         {/* Workspace */}
-        <main className="flex-1 px-4 md:px-6 py-5 overflow-y-auto">{children}</main>
+        <main
+          className={`flex-1 px-4 md:px-6 py-5 overflow-y-auto transition-all duration-700 ${
+            introPhase === 'center'
+              ? 'opacity-0 translate-y-3'
+              : 'opacity-100 translate-y-0'
+          }`}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );
