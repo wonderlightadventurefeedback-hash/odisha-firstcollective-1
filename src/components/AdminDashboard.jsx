@@ -697,7 +697,7 @@ export default function AdminDashboard({
                           </span>
                         </div>
                         <div className="text-slate-600">
-                          Buyer: <strong>{r.buyerName}</strong> {r.buyerPhone ? `(${r.buyerPhone})` : ''} · Qty: <strong>{r.quantity} {r.unit}s</strong> · Target: <strong>{formatINR(r.targetPrice)}/{r.unit}</strong>
+                          Buyer: <strong>{r.buyerName}</strong> {r.buyerPhone ? `(${r.buyerPhone})` : ''} · Qty: <strong>{r.quantity} {r.unit}s</strong> · Rate: <strong>{formatINR(r.targetPrice)}/{r.unit}</strong> · Total: <strong className="text-[#1B4332]">{formatINR(linkedMain?.totalValue || Number(r.quantity || 0) * Number(r.targetPrice || 0))}</strong>
                         </div>
                         <div className="text-slate-600">
                           Delivery: <strong>{r.deliveryLocation}</strong> · Deadline: <strong>{r.deadline}</strong>
@@ -1331,7 +1331,7 @@ export default function AdminDashboard({
                         </span>
                       </div>
                       <div className="text-slate-600">
-                        Buyer: {r.buyerName} · Qty: <strong>{r.quantity} {r.unit}s</strong> · Target: <strong>{formatINR(r.targetPrice)}/{r.unit}</strong> · Delivery: {r.deliveryLocation} ({r.deadline})
+                        Buyer: <strong>{r.buyerName}</strong> · Qty: <strong>{r.quantity} {r.unit}s</strong> · Rate: <strong>{formatINR(r.targetPrice)}/{r.unit}</strong> · Total: <strong className="text-[#1B4332]">{formatINR(viewData.mainOrder?.totalValue || Number(r.quantity || 0) * Number(r.targetPrice || 0))}</strong> · Delivery: {r.deliveryLocation} ({r.deadline})
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1733,8 +1733,14 @@ export default function AdminDashboard({
                     <div className="font-bold text-[#1B4332]">Order &amp; Status Summary</div>
                     <div><strong>Requested Qty:</strong> {fullViewOrder.rfq.quantity} {fullViewOrder.rfq.unit}s</div>
                     <div><strong>Target / Avg Rate:</strong> {formatINR(fullViewOrder.rfq.targetPrice)} / {fullViewOrder.rfq.unit}</div>
+                    <div>
+                      <strong>Calculated Total:</strong>{' '}
+                      <span className="font-extrabold text-[#1B4332]">
+                        {formatINR(fullViewOrder.mainOrder?.totalValue || Number(fullViewOrder.rfq.quantity || 0) * Number(fullViewOrder.rfq.targetPrice || 0))}
+                      </span>
+                    </div>
                     {fullViewOrder.mainOrder && (
-                      <div><strong>Main Order:</strong> {fullViewOrder.mainOrder.id} · Total {formatINR(fullViewOrder.mainOrder.totalValue)}</div>
+                      <div><strong>Main Order:</strong> {fullViewOrder.mainOrder.id}</div>
                     )}
                     <div className="flex flex-wrap gap-2 pt-1">
                       <span className="bg-[#E8F3EC] text-[#1B4332] font-bold px-2.5 py-1 rounded-full">

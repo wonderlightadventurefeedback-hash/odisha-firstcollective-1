@@ -35,6 +35,7 @@ export default function ProcurementDesk({
   onCancelRfq,
   onOpenMakerPass,
   onUpdateSubOrderQc,
+  onRequireAuth,
 }) {
   const [selectedRfqId, setSelectedRfqId] = useState(rfqs[0]?.id || '');
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -106,7 +107,16 @@ export default function ProcurementDesk({
 
   const handleCreateRfq = (e) => {
     e.preventDefault();
+    if (!currentUser) {
+      if (onRequireAuth) onRequireAuth();
+      return;
+    }
     if (!chosenProduct) return;
+    const bName = currentProfile?.fullName || currentUser?.email?.split('@')[0] || 'Verified Buyer';
+    const bPhone = currentProfile?.phone || '';
+    const bEmail = currentUser?.email || currentProfile?.email || '';
+    const buyerDisplay = `${bName}${bPhone ? ` · ${bPhone}` : ''}${bEmail ? ` (${bEmail})` : ''}`;
+
     const newRfq = {
       id: `RFQ-${Math.floor(1000 + Math.random() * 9000)}`,
       title: `${chosenProduct.title} (${quantity} ${chosenProduct.unit}s)`,
@@ -121,7 +131,7 @@ export default function ProcurementDesk({
       sampleRequired,
       deliveryLocation,
       deadline,
-      buyerName: 'Buyer Procurement Desk',
+      buyerName: buyerDisplay,
       status: 'Matching',
       isSample: false,
       createdAt: new Date().toISOString().slice(0, 10),
@@ -155,13 +165,36 @@ export default function ProcurementDesk({
         </div>
 
         <button
-          onClick={() => setShowCreateForm((v) => !v)}
+          onClick={() => {
+            if (!currentUser) {
+              if (onRequireAuth) onRequireAuth();
+              return;
+            }
+            setShowCreateForm((v) => !v);
+          }}
           className="bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer btn-hover"
         >
           <PlusCircle className="w-4 h-4" />
-          {showCreateForm ? 'Close RFQ Form' : 'Create Bulk RFQ'}
+          {!currentUser ? 'Sign In to Create Bulk RFQ' : showCreateForm ? 'Close RFQ Form' : 'Create Bulk RFQ'}
         </button>
       </div>
+
+      {/* Login Notice Banner for Guest Users */}
+      {!currentUser && (
+        <div className="bg-[#FEF3C7] border border-[#FDE68A] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#92400E]">
+          <div>
+            <strong>Browse &amp; Calculate Freely:</strong> Anyone can view bulk deals and calculate supplier totals.{' '}
+            <strong>Sign in</strong> to create a Bulk RFQ or place a collective bulk order so your buyer &amp; total details reach Admin.
+          </div>
+          <button
+            type="button"
+            onClick={() => onRequireAuth && onRequireAuth()}
+            className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold px-4 py-2 rounded-xl cursor-pointer shrink-0"
+          >
+            Sign In / Sign Up
+          </button>
+        </div>
+      )}
 
       {/* Create RFQ Form (Left: Product Selector | Right: Selected Product & Multi-Seller Pool) */}
       {showCreateForm && (
@@ -260,12 +293,17 @@ export default function ProcurementDesk({
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer"
-                >
-                  Publish Bulk RFQ &amp; Match {matchingCatalogListings.length} Seller(s)
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="text-xs font-bold text-[#1B4332] bg-[#E8F3EC] px-3 py-2 rounded-xl">
+                    Calculated Total: {formatINR(Number(quantity || 0) * Number(targetPrice || 0))} ({quantity || 0} × {formatINR(targetPrice || 0)})
+                  </div>
+                  <button
+                    type="submit"
+                    className="bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer"
+                  >
+                    Publish Bulk RFQ &amp; Match {matchingCatalogListings.length} Seller(s)
+                  </button>
+                </div>
               </>
             )}
           </form>
@@ -418,6 +456,10 @@ export default function ProcurementDesk({
                           activeRfq.status === 'Cancelled'
                         }
                         onClick={() => {
+                          if (!currentUser) {
+                            if (onRequireAuth) onRequireAuth();
+                            return;
+                          }
                           setCheckoutRfq(activeRfq);
                           setOrderBuyerName(currentProfile?.fullName || currentUser?.email?.split('@')[0] || activeRfq.buyerName || '');
                           setOrderBuyerPhone(currentProfile?.phone || activeRfq.buyerPhone || '');
@@ -551,6 +593,10 @@ export default function ProcurementDesk({
                           activeRfq.status === 'Cancelled'
                         }
                         onClick={() => {
+                          if (!currentUser) {
+                            if (onRequireAuth) onRequireAuth();
+                            return;
+                          }
                           setCheckoutRfq(activeRfq);
                           setOrderBuyerName(currentProfile?.fullName || currentUser?.email?.split('@')[0] || activeRfq.buyerName || '');
                           setOrderBuyerPhone(currentProfile?.phone || activeRfq.buyerPhone || '');

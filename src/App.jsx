@@ -1131,6 +1131,11 @@ export default function App() {
             onCancelRfq={handleCancelRfq}
             onOpenMakerPass={setActiveMakerPassId}
             onUpdateSubOrderQc={handleUpdateSubOrderQc}
+            onRequireAuth={() => {
+              setAuthInitialRole('buyer');
+              setAuthModalOpen(true);
+              showToast('Please sign in to create a Bulk RFQ or place a bulk order');
+            }}
           />
         )}
 
