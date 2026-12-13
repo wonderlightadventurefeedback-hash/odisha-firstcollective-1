@@ -372,7 +372,14 @@ export default function ProcurementDesk({
       )}
 
       {/* RFQ Selector Pills */}
-      <div className="flex flex-wrap gap-2">
+      {rfqs.length === 0 ? (
+        <div className="bg-white border border-[#EAE5DA] rounded-2xl p-8 text-center text-xs text-[#5C6B63]">
+          {currentUser
+            ? 'You have not created any Bulk RFQs yet. Click "Create Bulk RFQ" above to calculate & submit your bulk requirement.'
+            : 'Sign in above to view your private Bulk RFQs or create a new bulk requirement.'}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
         {rfqs.map((r) => (
           <button
             key={r.id}
@@ -386,7 +393,8 @@ export default function ProcurementDesk({
             {r.id}: {r.title}
           </button>
         ))}
-      </div>
+        </div>
+      )}
 
       {activeRfq && (
         <div className="grid lg:grid-cols-12 gap-6">
@@ -764,8 +772,12 @@ export default function ProcurementDesk({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                const emailTag =
+                  currentUser?.email && !orderBuyerName.toLowerCase().includes(currentUser.email.toLowerCase())
+                    ? ` (${currentUser.email})`
+                    : '';
                 onPlaceBulkOrder(checkoutRfq, {
-                  buyerName: orderBuyerName,
+                  buyerName: `${orderBuyerName}${emailTag}`,
                   buyerPhone: orderBuyerPhone,
                   deliveryLocation: orderDelivery,
                   paymentMethod: orderPaymentMethod,

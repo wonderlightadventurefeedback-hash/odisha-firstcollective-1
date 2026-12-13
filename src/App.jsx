@@ -876,6 +876,20 @@ export default function App() {
   const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
   const activeMakerPass = makerPasses.find((m) => m.id === activeMakerPassId) || null;
 
+  // Strictly isolate Bulk RFQs, Main Orders & Sub-Orders per logged-in buyer (guests see none)
+  const myBuyerRfqs = currentUser
+    ? rfqs.filter(
+        (r) =>
+          r.buyerId === currentUser.id ||
+          (currentUser.email &&
+            r.buyerName?.toLowerCase().includes(currentUser.email.toLowerCase()))
+      )
+    : [];
+  const myBuyerRfqIds = new Set(myBuyerRfqs.map((r) => r.id));
+  const myBuyerMainOrders = mainOrders.filter((m) => myBuyerRfqIds.has(m.rfqId));
+  const myBuyerMainIds = new Set(myBuyerMainOrders.map((m) => m.id));
+  const myBuyerSubOrders = subOrders.filter((s) => myBuyerMainIds.has(s.mainOrderId));
+
   if (route === '/admin') {
     if (!currentUser || currentProfile?.role !== 'admin') {
       return (
@@ -1115,13 +1129,13 @@ export default function App() {
 
         {activeView === 'procurement' && (
           <ProcurementDesk
-            rfqs={rfqs}
+            rfqs={myBuyerRfqs}
             offers={offers}
             products={products}
             sellers={sellers}
             categories={categories}
-            mainOrders={mainOrders}
-            subOrders={subOrders}
+            mainOrders={myBuyerMainOrders}
+            subOrders={myBuyerSubOrders}
             currentUser={currentUser}
             currentProfile={currentProfile}
             onCreateRfq={handleCreateRfq}
@@ -1154,7 +1168,7 @@ export default function App() {
             currentProfile={currentProfile}
             products={products}
             orders={orders}
-            rfqs={rfqs}
+            rfqs={myBuyerRfqs}
             wishlist={wishlist}
             onSaveProfile={handleSaveCompletedProfile}
             onToggleWishlist={handleToggleWishlist}
@@ -1250,7 +1264,7 @@ export default function App() {
         products={products}
         categories={categories}
         orders={orders}
-        rfqs={rfqs}
+        rfqs={myBuyerRfqs}
         lang={lang}
         onQuickAdd={handleAddToCart}
         onOpenBulkDesk={() => setActiveView('procurement')}
